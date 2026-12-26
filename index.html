@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Artimedi — Demo High-Signal Assessment v3 (6 Axe + Ramificare Live)</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --ink: #172133;
+      --muted: #52607a;
+      --border: #dce3ef;
+      --primary: #2554f5;
+      --primary-soft: #eef2ff;
+      --branch: #7c3aed;
+      --branch-soft: #f5f3ff;
+      --ok: #15803d;
+      --ok-soft: #ecfdf3;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 18px 52px; }
+    /* M4: Pure child view hides all demo-inspector branching clues unless body.demo-inspector is enabled */
+    body:not(.demo-inspector) .demo-only { display: none !important; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 20px; margin-bottom: 16px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.77rem; font-weight: 600; background: var(--primary-soft); color: var(--primary); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.branch { background: var(--branch-soft); color: var(--branch); border: 1px solid #ddd6fe; }
+    .scenario-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+    .scenario-bar span { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    button {
+      font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--ink); padding: 9px 14px; transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--primary); }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+    button.primary:hover { filter: brightness(0.95); }
+    button.ghost { background: transparent; color: var(--muted); }
+    button.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(23,33,51,0.03);
+    }
+    body.demo-inspector .card.branch-active { border-color: #c4b5fd; background: linear-gradient(180deg, #faf8ff 0%, #ffffff 70px); }
+    .progress-track { height: 8px; background: #e5ebf5; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+    .arti-box {
+      display: flex; gap: 14px; align-items: flex-start;
+      background: #f0f5ff; border: 1px solid #d7e3ff; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    body.demo-inspector .arti-box.branch-box { background: var(--branch-soft); border-color: #ddd6fe; }
+    .arti-avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex: 0 0 44px;
+      background: var(--primary); color: #fff; display: grid; place-items: center;
+      font-weight: 800; font-size: 0.88rem; letter-spacing: 0.5px;
+    }
+    body.demo-inspector .arti-box.branch-box .arti-avatar { background: var(--branch); }
+    .branch-log {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      font-size: 0.82rem; color: var(--muted); margin-bottom: 12px;
+      padding: 8px 12px; border-radius: 10px; background: #f8fafc; border: 1px dashed var(--border);
+    }
+    .options { display: grid; gap: 10px; margin: 14px 0; }
+    .opt-btn { text-align: left; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .opt-btn.selected { background: var(--primary-soft); border-color: var(--primary); font-weight: 600; }
+    .opt-tag { font-size: 0.72rem; color: var(--branch); background: var(--branch-soft); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px; margin: 14px 0; }
+    .meter-wrap { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; margin: 14px 0; }
+    @media (max-width: 720px) { .meter-wrap { grid-template-columns: 1fr; } }
+    .meter-pad {
+      position: relative; width: 280px; height: 280px; border-radius: 14px; border: 2px solid var(--border);
+      background:
+        linear-gradient(90deg, rgba(239,68,68,0.16) 0%, rgba(239,68,68,0.05) 50%, rgba(250,204,21,0.18) 100%),
+        linear-gradient(180deg, rgba(255,255,255,0.0) 0%, rgba(59,130,246,0.18) 100%);
+      touch-action: none; user-select: none; cursor: crosshair;
+    }
+    .meter-axis-h { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(23,33,51,0.22); }
+    .meter-axis-v { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(23,33,51,0.22); }
+    .q-label { position: absolute; font-size: 0.75rem; font-weight: 700; opacity: 0.85; padding: 4px 7px; border-radius: 6px; background: rgba(255,255,255,0.75); }
+    .q-tl { top: 8px; left: 8px; color: #b91c1c; }
+    .q-tr { top: 8px; right: 8px; color: #a16207; }
+    .q-bl { bottom: 8px; left: 8px; color: #1d4ed8; }
+    .q-br { bottom: 8px; right: 8px; color: #15803d; }
+    .meter-orb {
+      position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--primary);
+      border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.28); transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    textarea {
+      width: 100%; min-height: 84px; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--border); font: inherit; resize: vertical;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-top: 16px; }
+    .crisis-banner {
+      background: var(--danger-soft); border: 2px solid #fca5a5; color: #7f1d1d;
+      border-radius: 12px; padding: 16px 18px; margin: 12px 0; font-weight: 500;
+    }
+    .axes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+    @media (max-width: 820px) { .axes-grid { grid-template-columns: 1fr; } }
+    .axis-tile {
+      border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; background: #fbfcfe;
+    }
+    .axis-tile.primary-axis { border-color: #f59e0b; background: #fffdf5; }
+    .axis-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .axis-bar-track { height: 9px; background: #e5ebf5; border-radius: 999px; overflow: hidden; margin: 6px 0 8px; }
+    .axis-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .axis-meta { font-size: 0.79rem; color: var(--muted); }
+    .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 960px) { .three-col { grid-template-columns: 1fr; } }
+    .panel-title { margin: 0 0 10px; font-size: 1.02rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .micro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0; }
+    .check-pill { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fafcff; cursor: pointer; }
+    .kv { font-size: 0.86rem; margin: 5px 0; }
+    .kv code { background: #eef2f7; padding: 1px 6px; border-radius: 5px; font-size: 0.81rem; }
+    pre.tech { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; overflow: auto; font-size: 0.77rem; max-height: 300px; }
+    .disclaimer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Artimedi — High-Signal Assessment v3 (6 Axe + Ramificare Live)</h1>
+      <p>Demo local offline (zero dependințe externe, zero date trimise pe internet) cu scenarii v3 validate real și ramificare deterministă pe cauză.</p>
+    </div>
+    <span class="badge">High-Signal v3 · non-diagnostic</span>
+  </header>
+
+  <div class="scenario-bar" id="scenarioBar">
+    <span>Încarcă scenariu v3:</span>
+  </div>
+
+  <!-- C3 fix: Persistent top-level crisis support card OUTSIDE #checkinCard so it NEVER disappears on submit! -->
+  <section id="crisisOverlay" class="crisis-banner hidden" role="alert" aria-live="assertive">
+    <div style="font-weight:700;margin-bottom:6px;">Sprijin imediat și confidențial (gratuit, non-stop)</div>
+    <div id="crisisOverlayText"></div>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="button" id="crisisProceedBtn">Vezi rezumatul (mod demo / audit)</button>
+    </div>
+  </section>
+
+  <!-- Stage 1: Check-in + live cause follow-up branching -->
+  <section class="card" id="checkinCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <strong id="scenarioTitle"></strong>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="badge branch demo-only hidden" id="branchBadge">Ramificare pe cauză (1/2)</span>
+        <span class="badge" id="stepCounter"></span>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="branch-log demo-only" id="branchLog">
+      <strong>Ramificare live (mod inspector):</strong>
+      <span id="branchLogText">0 / 2 întrebări de cauză declanșate în această sesiune.</span>
+    </div>
+    <div class="arti-box" id="artiBox">
+      <div class="arti-avatar" aria-hidden="true">ARTI</div>
+      <div>
+        <div id="artiText" style="font-weight:500;"></div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">Nu există răspunsuri „corecte” la întrebările despre ritm. Părinții nu văd textul tău brut. Orice pas personal poate fi sărit.</div>
+      </div>
+    </div>
+    <div id="stepBody"></div>
+    <div class="actions">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="hintBtn" class="ghost hidden">Indiciu</button>
+        <button type="button" id="skipBtn" class="ghost hidden">Sari peste (confidențial)</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:0.8rem;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" id="showBranchHints" /> Mod inspector ramificare (demo)
+        </label>
+        <button type="button" id="restartBtn" class="ghost">Reia</button>
+        <button type="button" id="nextBtn" class="primary">Continuă</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stage 2: Post-lesson micro-check -->
+  <section class="card hidden" id="microCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <h2 style="margin:0;font-size:1.1rem;">Micro-check după lecție / test (1–2 întrebări, recomandare psihopedagogică)</h2>
+      <span class="badge ok">V1 Pilot</span>
+    </div>
+    <p style="color:var(--muted);margin:6px 0 12px;">Cuvinte simple pentru elev — completează cele 6 axe cu semnale concrete de învățare.</p>
+    <div style="margin-bottom:10px;font-weight:600;">1. Cum ți s-a părut ultima lecție / ultimul test?</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;" id="feelChoices">
+      <button type="button" data-feel="easy">Ușor</button>
+      <button type="button" data-feel="just_right" class="active">Potrivit</button>
+      <button type="button" data-feel="too_hard">Prea greu</button>
+      <button type="button" data-feel="annoying">Enervant</button>
+    </div>
+    <div style="margin-bottom:8px;font-weight:600;">2. Te-a încurcat ceva dintre următoarele? (opțional)</div>
+    <div class="micro-grid">
+      <label class="check-pill"><input type="checkbox" id="mcHard" /> Ți-a fost greu de înțeles enunțul?</label>
+      <label class="check-pill"><input type="checkbox" id="mcLong" /> A fost prea lung enunțul?</label>
+      <label class="check-pill"><input type="checkbox" id="mcAudio" /> Ți-ar fi fost mai ușor audio (citit)?</label>
+      <label class="check-pill"><input type="checkbox" id="mcFocus" /> A fost greu să te concentrezi?</label>
+      <label class="check-pill"><input type="checkbox" id="mcAgain" checked /> Ai mai face un exercițiu la fel?</label>
+    </div>
+    <div class="actions">
+      <button type="button" id="backToCheckinBtn" class="ghost">Reia scenariul de la început</button>
+      <button type="button" id="finishBtn" class="primary">Vezi profilul pe 6 axe &amp; cele 3 perspective</button>
+    </div>
+  </section>
+
+  <!-- Stage 3: Visual 6-Axis Panel + 3 Side-by-Side Views -->
+  <section id="resultsSection" class="hidden">
+    <div class="card" id="axesVisualCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.12rem;">Profil acționabil pe 6 axe (non-diagnostic)</h2>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:0.86rem;" id="axesSubtitle"></p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" id="toggleMultiWeekBtn">Simulează 3 săptămâni (tipar confirmat)</button>
+          <label style="font-size:0.86rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="parentOptInToggle" checked />
+            Opt-in părinte (<code>emotion_feedback=1</code>)
+          </label>
+          <button type="button" id="newRunBtn">Încearcă alt scenariu v3</button>
+        </div>
+      </div>
+      <div class="axes-grid" id="axesGrid"></div>
+    </div>
+
+    <div class="three-col">
+      <div class="card" id="panelChild"></div>
+      <div class="card" id="panelParent"></div>
+      <div class="card" id="panelTech"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const SCENARIOS = [{"id": "expedition-high-signal-v3", "version": "v3", "title": "Expediția pe munte — Harta traseului", "grade_min": 5, "grade_max": 8, "estimated_minutes": 4, "source_brief_summary": "Baseline v3 high-signal: 6 axe acționabile, variante egal de plauzibile și ramificare pe cauză.", "theme": "Excursie cu clasa la munte — pregătire, orientare și ritm", "max_followups_per_session": 2, "steps": [{"id": "sjt_briefing", "kind": "situational_judgment", "prompt": "Înainte de traseu primești o fișă lungă cu reguli și un mic test-fulger de orientare. Ce seamănă cel mai mult cu modul tău de lucru la școală?", "skippable": true, "er_skill": "coping_problem_solving", "options": [{"id": "read_chunk", "text": "Recitesc cerința pe bucăți sau aș prefera să mi-o citească cineva, că în text lung pierd ușor firul.", "axis_signals": {"reading_comprehension_friction": 0.8, "coping_style": 0.35}, "coping_tag": "decompose", "trigger_followup": "fu_reading_format"}, {"id": "steady_ask", "text": "Încep cu primul punct în ritmul meu și cer un indiciu doar dacă chiar rămân blocat la un pas.", "axis_signals": {"coping_style": 0.8, "reading_comprehension_friction": -0.5, "evaluation_pressure": -0.45}, "coping_tag": "help_seeking", "trigger_followup": null}, {"id": "time_watch", "text": "Verific întâi cât timp avem — când simt cronometrul sau nota mă adun mai greu decât când lucrez relaxat.", "axis_signals": {"evaluation_pressure": 0.85, "attention_fatigue_pace": 0.2}, "trigger_followup": "fu_pressure_context"}, {"id": "fast_skim", "text": "Trec rapid peste explicații spre întrebări; dacă tema e deja cunoscută mă plictisesc să citesc detalii.", "axis_signals": {"motivation_challenge_fit": -0.7, "attention_fatigue_pace": 0.35}, "fit_tag": "under_challenged", "trigger_followup": null}]}, {"id": "warmup", "kind": "puzzle_choice", "prompt": "Echipa are 3 rucsacuri cu câte 4 sandvișuri fiecare. Câte sandvișuri sunt în total?", "options": ["12", "7", "16"], "correct_index": 0, "hint": "Înmulțește numărul de rucsacuri cu sandvișurile din fiecare.", "skippable": false, "er_skill": null}, {"id": "hard", "kind": "puzzle_choice", "prompt": "Pe potecă urcați 6 km cu 3 km/h și vă întoarceți pe același drum cu 6 km/h. Cât durează dus-întors?", "options": ["2 ore", "3 ore", "4 ore", "1 oră și jumătate"], "correct_index": 1, "hint": "Calculează separat timpul la urcare și timpul la coborâre.", "behavior_trigger": {"on_incorrect_or_slow_ms": 18000, "on_hint": true, "trigger_followup": "fu_puzzle_cause"}, "skippable": false, "er_skill": null}, {"id": "sjt_mistake", "kind": "situational_judgment", "prompt": "La un punct de control îți dai seama că ai greșit calculul din prima. Care reacție seamănă cel mai mult cu primul tău impuls?", "skippable": true, "er_skill": "rational_reappraisal", "options": [{"id": "self_crit", "text": "Mă deranjează mult când nu iese curat din prima, mai ales când știu că am învățat regula.", "axis_signals": {"confidence_error_response": 0.85, "evaluation_pressure": 0.3}, "trigger_followup": null}, {"id": "rush_next", "text": "Simt că mi-a scăzut concentrarea și prefer să trec repede la următorul punct ca să terminăm.", "axis_signals": {"attention_fatigue_pace": 0.8, "coping_style": -0.55}, "coping_tag": "rushing", "trigger_followup": "fu_puzzle_cause"}, {"id": "calm_retry", "text": "Verific unde am sărit un pas și mai încerc o dată — de obicei îmi iese la a doua încercare.", "axis_signals": {"confidence_error_response": -0.7, "coping_style": 0.75}, "coping_tag": "decompose", "trigger_followup": null}, {"id": "pause_avoid", "text": "Mă gândesc că pasul ăsta e prea complicat pentru azi și l-aș lăsa la final sau pe mâine.", "axis_signals": {"motivation_challenge_fit": -0.65, "coping_style": -0.45}, "coping_tag": "avoidance", "fit_tag": "over_challenged", "trigger_followup": null}]}, {"id": "sjt_pace", "kind": "situational_judgment", "prompt": "Cum simți de obicei nivelul exercițiilor de pe platformă față de ritmul tău din săptămâna asta?", "skippable": true, "er_skill": "emotion_recognition", "options": [{"id": "fit_easy", "text": "Multe mi se par deja ușoare și aș vrea provocări mai grele ca să nu mă plictisesc.", "axis_signals": {"motivation_challenge_fit": -0.8, "confidence_error_response": -0.4}, "fit_tag": "under_challenged", "trigger_followup": null}, {"id": "fit_ok", "text": "Sunt potrivite — unele cer puțină gândire, dar simt că le pot duce până la capăt.", "axis_signals": {"motivation_challenge_fit": 0.8, "attention_fatigue_pace": -0.4}, "fit_tag": "optimal", "trigger_followup": null}, {"id": "fit_hard", "text": "Unele par prea greu de pornit singur și aș avea nevoie de un exemplu scurt înainte.", "axis_signals": {"motivation_challenge_fit": -0.7, "reading_comprehension_friction": 0.35}, "fit_tag": "over_challenged", "trigger_followup": null}, {"id": "fit_tired", "text": "Nivelul e bun, doar că spre finalul zilei obosesc repede și mă pierd în detalii.", "axis_signals": {"attention_fatigue_pace": 0.85, "motivation_challenge_fit": 0.2}, "fit_tag": "optimal", "trigger_followup": null}]}, {"id": "weather", "kind": "meter", "prompt": "Cum a fost «vremea» săptămânii tale pe harta Plăcere × Energie? Poți sări peste acest pas.", "axes": {"x": "pleasantness", "y": "energy"}, "quadrants": ["Soare", "Senin", "Furtună", "Ploaie"], "skippable": true, "er_skill": null}, {"id": "reflection", "kind": "text", "prompt": "Dacă vrei, scrie scurt ce te-ar ajuta cel mai mult săptămâna viitoare când lucrezi la exerciții.", "max_length": 160, "skippable": true, "er_skill": "compassion_perspective"}], "followups": {"fu_reading_format": {"id": "fu_reading_format", "kind": "cause_followup", "prompt": "Când o cerință pare greu de urmărit în scris, ce te încurcă cel mai des? (Opțional)", "skippable": true, "options": [{"id": "rf_long", "text": "Textul e prea lung dintr-o bucată fără pași numerotați", "axis_signals": {"reading_comprehension_friction": 0.9}}, {"id": "rf_audio", "text": "Îl înțeleg mult mai repede dacă îl ascult citit cu voce tare", "axis_signals": {"reading_comprehension_friction": 0.95}}, {"id": "rf_focus", "text": "Îmi fuge gândul la jumătatea propoziției când sunt obosit", "axis_signals": {"attention_fatigue_pace": 0.85, "reading_comprehension_friction": 0.25}}, {"id": "rf_words", "text": "Apar termeni noi pe care nu îi leg imediat de regula din clasă", "axis_signals": {"reading_comprehension_friction": 0.65, "motivation_challenge_fit": -0.35}, "fit_tag": "over_challenged"}]}, "fu_pressure_context": {"id": "fu_pressure_context", "kind": "cause_followup", "prompt": "Când simți cel mai clar presiunea asta de timp sau de evaluare? (Opțional)", "skippable": true, "options": [{"id": "pc_timer", "text": "Doar când apare cronometrul sau un test anunțat la notă", "axis_signals": {"evaluation_pressure": 0.9, "confidence_error_response": -0.2}}, {"id": "pc_grade", "text": "Când mă gândesc că o greșeală mică îmi strică toată nota", "axis_signals": {"evaluation_pressure": 0.8, "confidence_error_response": 0.75}}, {"id": "pc_rushed", "text": "Când vreau să termin repede ca să rămână timp și pentru altceva", "axis_signals": {"attention_fatigue_pace": 0.7, "coping_style": -0.45}, "coping_tag": "rushing"}, {"id": "pc_practice_ok", "text": "La exersare simplă sunt liniștit, emoția apare doar la test", "axis_signals": {"evaluation_pressure": 0.85, "motivation_challenge_fit": 0.45}, "fit_tag": "optimal"}]}, "fu_puzzle_cause": {"id": "fu_puzzle_cause", "kind": "cause_followup", "prompt": "Ce crezi că a încetinit cel mai mult exercițiul de mai devreme? (Poți sări peste pasul ăsta.)", "skippable": true, "options": [{"id": "pz_long", "text": "Enunțul a fost prea lung sau formulat greu de urmărit", "axis_signals": {"reading_comprehension_friction": 0.85}}, {"id": "pz_audio", "text": "Mi-ar fi fost mai ușor să fie citit audio, cu voce tare", "axis_signals": {"reading_comprehension_friction": 0.9}}, {"id": "pz_lost", "text": "M-am pierdut la mijlocul pașilor, mi-a fugit atenția", "axis_signals": {"attention_fatigue_pace": 0.85}}, {"id": "pz_rule", "text": "Nu știam sigur regula și mi s-a părut prea dificil", "axis_signals": {"motivation_challenge_fit": -0.75}, "fit_tag": "over_challenged"}, {"id": "pz_time", "text": "Mă stresa ideea să nu greșesc sau să nu dureze prea mult", "axis_signals": {"evaluation_pressure": 0.8, "confidence_error_response": 0.45}}, {"id": "pz_tired", "text": "Eram obosit și m-am grăbit să aleg o variantă", "axis_signals": {"attention_fatigue_pace": 0.85, "coping_style": -0.4}, "coping_tag": "rushing"}]}}}, {"id": "mission-high-signal-v3", "version": "v3", "title": "Misiunea din laboratorul de robotică", "grade_min": 5, "grade_max": 8, "estimated_minutes": 4, "source_brief_summary": "Baseline B v3 high-signal: separă presiunea la evaluare / test, perfecționismul, citirea, ritmul și potrivirea dificultății.", "theme": "Pregătire de echipă în laboratorul de robotică înainte de demonstrație", "max_followups_per_session": 2, "steps": [{"id": "sjt_demo_prep", "kind": "situational_judgment", "prompt": "Mai sunt 10 minute până la demonstrația robotului și primești o fișă nouă de verificare. Ce se potrivește cel mai bine felului tău de a reacționa?", "skippable": true, "er_skill": "coping_problem_solving", "options": [{"id": "m_plan", "text": "Împart lista în doi pași simpli cu colegul și începem calm cu primul test.", "axis_signals": {"coping_style": 0.85, "evaluation_pressure": -0.5}, "coping_tag": "decompose", "trigger_followup": null}, {"id": "m_timer", "text": "Când văd ceasul alergând mă încordez, chiar dacă acasă fără limită de timp știu exact pașii.", "axis_signals": {"evaluation_pressure": 0.9, "confidence_error_response": -0.15}, "trigger_followup": "fu_eval_trigger"}, {"id": "m_read", "text": "Îmi ia mai mult să descifrez lista scrisă și prefer să mi-o spună cineva scurt, pe pași.", "axis_signals": {"reading_comprehension_friction": 0.85, "coping_style": 0.25}, "coping_tag": "help_seeking", "trigger_followup": "fu_reading_lab"}, {"id": "m_perf", "text": "Verific de două ori fiecare detaliu, că nu suport să las o greșeală mică să treacă neobservată.", "axis_signals": {"confidence_error_response": 0.8, "attention_fatigue_pace": -0.25}, "trigger_followup": null}]}, {"id": "warmup", "kind": "puzzle_choice", "prompt": "Codul ușii este numărul de secunde din 3 minute.", "options": ["90", "180", "300"], "correct_index": 1, "hint": "Un minut are 60 de secunde.", "skippable": false, "er_skill": null}, {"id": "hard", "kind": "puzzle_choice", "prompt": "Un robot face 2 rotații în 5 secunde. Câte rotații face în 20 de secunde?", "options": ["8", "10", "6", "12"], "correct_index": 0, "hint": "De câte ori încape 5 secunde în 20 de secunde?", "behavior_trigger": {"on_incorrect_or_slow_ms": 18000, "on_hint": true, "trigger_followup": "fu_lab_cause"}, "skippable": false, "er_skill": null}, {"id": "sjt_bug", "kind": "situational_judgment", "prompt": "La testul de probă robotul greșește prima curbă. Ce ți se potrivește cel mai mult din cum reacționezi tu când dai de un blocaj?", "skippable": true, "er_skill": "rational_reappraisal", "options": [{"id": "b_perf", "text": "Îmi vine imediat în minte că ar fi trebuit să iasă perfect din prima și mă supăr pe mine.", "axis_signals": {"confidence_error_response": 0.9, "coping_style": -0.2}, "trigger_followup": null}, {"id": "b_help", "text": "Fac o pauză de zece secunde, verific senzorul și întreb coordonatorul dacă nu văd cauza.", "axis_signals": {"coping_style": 0.85, "confidence_error_response": -0.6}, "coping_tag": "calming", "trigger_followup": null}, {"id": "b_bored", "text": "Dacă e doar o eroare banală pe care am mai văzut-o, mă plictisesc și vreau o misiune mai grea.", "axis_signals": {"motivation_challenge_fit": -0.8, "confidence_error_response": -0.45}, "fit_tag": "under_challenged", "trigger_followup": null}, {"id": "b_tired", "text": "După atâtea încercări simt oboseala și mă grăbesc să schimb ceva rapid ca să terminăm.", "axis_signals": {"attention_fatigue_pace": 0.85, "coping_style": -0.5}, "coping_tag": "rushing", "trigger_followup": null}]}, {"id": "report", "kind": "cards", "deck": "panas-c-10", "options": ["Bucurie", "Veselie", "Fericire", "Energie", "Mândrie", "Supărare", "Furie", "Frică", "Neliniște", "Tristețe"], "prompt": "Alege cel mult 3 cuvinte care s-au potrivit săptămânii tale (opțional).", "skippable": true, "er_skill": null}, {"id": "team", "kind": "text", "prompt": "Ce truc scurt folosești tu când vrei să-ți păstrezi ritmul la un exercițiu mai lung?", "max_length": 160, "skippable": true, "er_skill": "compassion_perspective"}], "followups": {"fu_eval_trigger": {"id": "fu_eval_trigger", "kind": "cause_followup", "prompt": "Ce anume din situațiile de test îți ridică cel mai mult tensiunea? (Opțional)", "skippable": true, "options": [{"id": "et_time", "text": "Limita strictă de timp care mă face să mă grăbesc", "axis_signals": {"evaluation_pressure": 0.9, "attention_fatigue_pace": 0.25}}, {"id": "et_mistake", "text": "Frica să nu fac o greșeală din neatenție deși știu materia", "axis_signals": {"evaluation_pressure": 0.75, "confidence_error_response": 0.7}}, {"id": "et_read", "text": "Cerințele lungi pe care trebuie să le înțeleg rapid din prima", "axis_signals": {"reading_comprehension_friction": 0.75, "evaluation_pressure": 0.45}}]}, "fu_reading_lab": {"id": "fu_reading_lab", "kind": "cause_followup", "prompt": "Ce format ți-ar face cerințele mai ușor de urmărit? (Opțional)", "skippable": true, "options": [{"id": "rl_audio", "text": "Să pot apăsa un buton ca să ascult enunțul citit audio", "axis_signals": {"reading_comprehension_friction": 0.95}}, {"id": "rl_bullets", "text": "Să fie împărțit în 2–3 propoziții scurte cu liniuță", "axis_signals": {"reading_comprehension_friction": 0.85}}, {"id": "rl_example", "text": "Să văd un exemplu scurt rezolvat înainte să pornesc", "axis_signals": {"motivation_challenge_fit": -0.45, "reading_comprehension_friction": 0.45}, "fit_tag": "over_challenged"}]}, "fu_lab_cause": {"id": "fu_lab_cause", "kind": "cause_followup", "prompt": "Ce crezi că a făcut calculul cu robotul mai greu de rezolvat? (Opțional)", "skippable": true, "options": [{"id": "lc_read", "text": "A trebuit să recitesc cerința de mai multe ori ca să înțeleg", "axis_signals": {"reading_comprehension_friction": 0.85}}, {"id": "lc_focus", "text": "Eram obosit și m-am pierdut la mijlocul socotelii", "axis_signals": {"attention_fatigue_pace": 0.85}}, {"id": "lc_rule", "text": "Nu știam exact metoda potrivită pentru exercițiul ăsta", "axis_signals": {"motivation_challenge_fit": -0.75}, "fit_tag": "over_challenged"}, {"id": "lc_stress", "text": "Mă presam să dau răspunsul corect cât mai repede", "axis_signals": {"evaluation_pressure": 0.8, "confidence_error_response": 0.45}}]}}}, {"id": "lr_6_club_lectura", "version": "v3", "title": "Misiunea Clubului de Lectură", "grade_min": 6, "grade_max": 6, "estimated_minutes": 4, "source_brief_summary": "Pregătirea unei recenzii pentru un text narativ scurt, evaluând preferințele de procesare a informației (audio vs text), presiunea evaluării și reacția la erori.", "theme": "Clubul de Lectură", "max_followups_per_session": 2, "steps": [{"id": "step_1_approach", "kind": "situational_judgment", "prompt": "Ai primit un text scurt pentru clubul de lectură. Cum preferi să începi pregătirea recenziei tale?", "skippable": true, "options": [{"id": "opt_1_audio", "text": "Aș prefera să ascult textul citit de cineva, ca să pot prinde mai repede ideile principale.", "axis_signals": {"reading_comprehension_friction": 0.7, "motivation_challenge_fit": 0.2}, "coping_tag": "decompose"}, {"id": "opt_1_fast", "text": "Trec repede peste paragrafe ca să termin mai iute, chiar dacă mai sar peste detalii.", "axis_signals": {"attention_fatigue_pace": 0.6, "coping_style": -0.45}, "coping_tag": "rushing"}, {"id": "opt_1_deep", "text": "Îl citesc cu atenție, marcând fiecare detaliu care mi se pare interesant pentru discuție.", "axis_signals": {"motivation_challenge_fit": 0.5, "reading_comprehension_friction": -0.3}, "fit_tag": "optimal"}, {"id": "opt_1_avoid", "text": "Îl las pentru mai târziu, așteptând să văd ce spun ceilalți colegi despre el.", "axis_signals": {"motivation_challenge_fit": -0.6, "coping_style": -0.5}, "coping_tag": "avoidance"}]}, {"id": "step_2_pressure", "kind": "situational_judgment", "prompt": "Profesorul anunță că veți prezenta ideile principale în fața clasei peste 10 minute. Ce simți?", "skippable": true, "options": [{"id": "opt_2_tense", "text": "Mă simt puțin stresat și încep să mă grăbesc să termin notițele, chiar dacă nu sunt sigur.", "axis_signals": {"evaluation_pressure": 0.8, "attention_fatigue_pace": 0.4}, "coping_tag": "rushing"}, {"id": "opt_2_calm", "text": "Îmi notez rapid două idei principale pe foaie și încep cu ce știu sigur.", "axis_signals": {"evaluation_pressure": -0.4, "coping_style": 0.6}, "coping_tag": "decompose"}, {"id": "opt_2_help", "text": "Îl întreb pe colegul de bancă dacă a înțeles la fel ca mine partea finală a textului.", "axis_signals": {"evaluation_pressure": 0.3, "coping_style": 0.7}, "coping_tag": "help_seeking"}, {"id": "opt_2_bored", "text": "Nu mă prea impresionează limita de timp, oricum am înțeles totul din primele rânduri.", "axis_signals": {"motivation_challenge_fit": -0.7, "evaluation_pressure": -0.6}, "fit_tag": "under_challenged"}]}, {"id": "step_3_error", "kind": "situational_judgment", "prompt": "În timpul prezentării, un coleg îți spune că ai omis un detaliu important din poveste. Cum reacționezi?", "skippable": true, "options": [{"id": "opt_3_crit", "text": "Mă simt puțin stânjenit și mă gândesc că ar fi trebuit să fi citit textul de mai multe ori.", "axis_signals": {"confidence_error_response": 0.8, "evaluation_pressure": 0.4}}, {"id": "opt_3_flex", "text": "Îi zic colegului «bine că mi-ai amintit» și completez pe loc detaliul respectiv.", "axis_signals": {"confidence_error_response": -0.6, "coping_style": 0.45}, "coping_tag": "decompose"}, {"id": "opt_3_defend", "text": "Îi spun că acel detaliu nu era esențial pentru ideea principală a recenziei mele.", "axis_signals": {"confidence_error_response": 0.3, "motivation_challenge_fit": 0.2}}, {"id": "opt_3_distract", "text": "Trec rapid la următorul punct din prezentare pentru a nu mai insista pe acea greșeală.", "axis_signals": {"confidence_error_response": 0.5, "coping_style": -0.6}, "coping_tag": "avoidance", "trigger_followup": "followup_stress"}]}, {"id": "warmup", "kind": "puzzle_choice", "prompt": "Pentru a organiza recenzia, trebuie să numeri paginile. Dacă ai 3 capitole cu câte 12 pagini fiecare, câte pagini are cartea în total?", "skippable": false, "options": ["34", "36", "42", "30"], "correct_index": 1}, {"id": "hard", "kind": "puzzle_choice", "prompt": "În clubul de lectură sunt 24 de elevi. Dacă jumătate preferă povestirile de aventură și o treime preferă misterul, câți elevi preferă alte genuri?", "skippable": false, "options": ["4", "6", "8", "10"], "correct_index": 0, "hint": "Calculează întâi 12 (jumătate) și 8 (o treime), apoi scade-le din total (24 - 12 - 8).", "behavior_trigger": {"on_incorrect_or_slow_ms": 18000, "on_hint": true, "trigger_followup": "followup_cognitive"}}, {"id": "step_6_mood", "kind": "meter", "prompt": "După ce ai terminat activitatea de lectură, cum te simți în acest moment?", "skippable": true, "axes": {"x": "pleasantness", "y": "energy"}, "quadrants": ["Soare", "Senin", "Furtună", "Ploaie"]}, {"id": "step_7_reflect", "kind": "text", "prompt": "Dacă un coleg s-ar simți blocat în scrierea recenziei, ce i-ai spune ca să îl încurajezi?", "skippable": true, "max_length": 160, "er_skill": "compassion_perspective"}], "followups": {"followup_stress": {"id": "followup_stress", "kind": "cause_followup", "prompt": "Când preferi să treci mai departe după o observație în fața clasei, ce contează cel mai mult? (Opțional)", "skippable": true, "options": [{"id": "f_stress_time", "text": "Timpul prea scurt pentru a mă gândi.", "axis_signals": {"attention_fatigue_pace": 0.7, "evaluation_pressure": 0.5}}, {"id": "f_stress_judgment", "text": "Faptul că ceilalți îmi ascultau răspunsul.", "axis_signals": {"evaluation_pressure": 0.8, "confidence_error_response": 0.4}}, {"id": "f_stress_text", "text": "Textul era prea lung sau complicat.", "axis_signals": {"reading_comprehension_friction": 0.7, "motivation_challenge_fit": -0.3}}, {"id": "f_stress_focus", "text": "Mi-a fost greu să rămân concentrat pe ideile principale.", "axis_signals": {"attention_fatigue_pace": 0.6, "coping_style": -0.2}}]}, "followup_cognitive": {"id": "followup_cognitive", "kind": "cause_followup", "prompt": "Uneori aceste exerciții pot fi cam obositoare. Ce s-a întâmplat?", "skippable": true, "options": [{"id": "f_cog_tired", "text": "Sunt pur și simplu obosit astăzi.", "axis_signals": {"attention_fatigue_pace": 0.8}}, {"id": "f_cog_rush", "text": "Am încercat să răspund prea repede.", "axis_signals": {"coping_style": -0.7, "attention_fatigue_pace": 0.4}, "coping_tag": "rushing"}, {"id": "f_cog_hard", "text": "Problema mi s-a părut prea complicată.", "axis_signals": {"motivation_challenge_fit": -0.6}, "fit_tag": "over_challenged"}, {"id": "f_cog_distract", "text": "M-am pierdut în calcule și m-am încurcat.", "axis_signals": {"confidence_error_response": 0.5, "attention_fatigue_pace": 0.3}}]}}}, {"id": "rom_7_screen_debate", "version": "v3", "title": "Dezbaterile despre ecrane", "grade_min": 7, "grade_max": 7, "estimated_minutes": 4, "source_brief_summary": "Clasa a VII-a Limba Română: redactarea unui text argumentativ despre timpul petrecut în fața ecranelor, analizând oboseala și potrivirea dificultății.", "theme": "Redactarea unui text argumentativ și gestionarea efortului mental", "max_followups_per_session": 2, "steps": [{"id": "intro_judgment", "kind": "situational_judgment", "prompt": "Profesorul v-a cerut să scrieți un text argumentativ despre timpul petrecut pe telefon. Cum te simți când te uiți la foaia albă?", "skippable": true, "options": [{"id": "opt1", "text": "Îmi place tema și îmi notez pe scurt două idei principale înainte să încep să scriu.", "axis_signals": {"motivation_challenge_fit": 0.65, "coping_style": 0.5}, "fit_tag": "optimal", "coping_tag": "decompose"}, {"id": "opt2", "text": "Mă simt puțin copleșit de cerințe și aș prefera să primesc un exemplu de structură înainte.", "axis_signals": {"confidence_error_response": 0.5, "coping_style": 0.6}, "coping_tag": "help_seeking"}, {"id": "opt3", "text": "Sunt deja obosit de orele trecute și mi se pare greu să mă concentrez pe argumente acum.", "axis_signals": {"attention_fatigue_pace": 0.8, "motivation_challenge_fit": -0.3}, "fit_tag": "over_challenged"}, {"id": "opt4", "text": "Mi se pare prea simplu, știu deja ce vreau să scriu și vreau să termin repede.", "axis_signals": {"motivation_challenge_fit": -0.7, "coping_style": -0.4}, "fit_tag": "under_challenged", "coping_tag": "rushing"}]}, {"id": "reading_friction", "kind": "situational_judgment", "prompt": "Pentru a te ajuta, profesorul a distribuit un text lung cu statistici despre ecrane. Cum abordezi lectura?", "skippable": true, "options": [{"id": "opt1", "text": "Urmăresc ușor textul și îmi notez din mers două cifre utile pentru argument.", "axis_signals": {"reading_comprehension_friction": -0.6, "coping_style": 0.65}, "coping_tag": "decompose"}, {"id": "opt2", "text": "Sar peste jumătate din text și iau primele două numere pe care le văd ca să termin repede.", "axis_signals": {"attention_fatigue_pace": 0.5, "coping_style": -0.55}, "coping_tag": "rushing"}, {"id": "opt3", "text": "Îmi este greu să urmăresc textul și aș prefera ca cineva să îmi explice ideile oral.", "axis_signals": {"reading_comprehension_friction": 0.9, "coping_style": 0.4}, "coping_tag": "help_seeking"}, {"id": "opt4", "text": "Parcurg textul, dar la paragrafe lungi trebuie să recitesc de două ori ca să prind ideea.", "axis_signals": {"reading_comprehension_friction": 0.65, "attention_fatigue_pace": 0.3}}]}, {"id": "mistake_reaction", "kind": "situational_judgment", "prompt": "Ai scris primul paragraf, dar profesorul îți sugerează să reformulezi teza pentru că nu e clară. Ce gândești?", "skippable": true, "options": [{"id": "opt1", "text": "Mă simt puțin frustrat că nu am reușit din prima și îmi e teamă să greșesc iar.", "axis_signals": {"confidence_error_response": 0.8, "evaluation_pressure": 0.5}, "trigger_followup": "followup_pressure"}, {"id": "opt2", "text": "Îl rog pe profesor să îmi dea un exemplu concret de teză pentru a înțelege mai bine.", "axis_signals": {"coping_style": 0.7, "confidence_error_response": -0.2}, "coping_tag": "help_seeking"}, {"id": "opt3", "text": "Împart ideea în două propoziții mai scurte și o rescriu pas cu pas, mai simplu.", "axis_signals": {"coping_style": 0.8, "motivation_challenge_fit": 0.3}, "coping_tag": "decompose"}, {"id": "opt4", "text": "Schimb rapid câteva cuvinte și sper că acum este suficient de bine pentru notă.", "axis_signals": {"coping_style": -0.6, "evaluation_pressure": 0.4}, "coping_tag": "rushing"}]}, {"id": "warmup", "kind": "puzzle_choice", "prompt": "Să facem o pauză logică! Dacă un text argumentativ are 3 argumente, iar fiecare argument are 2 dovezi, câte dovezi sunt în total?", "skippable": false, "options": ["4", "5", "6", "9"], "correct_index": 2}, {"id": "hard", "kind": "puzzle_choice", "prompt": "Provocare: Un elev scrie 12 cuvinte pe minut. Câte minute îi ia să scrie un text de 180 de cuvinte, dacă face o pauză de 5 minute la jumătate?", "skippable": false, "options": ["15 minute", "20 minute", "25 minute", "10 minute"], "correct_index": 1, "behavior_trigger": {"on_incorrect_or_slow_ms": 18000, "on_hint": true, "trigger_followup": "followup_fatigue"}, "hint": "Calculează mai întâi timpul de scris (180 împărțit la 12) și apoi adaugă pauza."}, {"id": "mood_check", "kind": "meter", "prompt": "După acest efort de gândire, cum te simți în acest moment?", "skippable": true, "axes": {"x": "pleasantness", "y": "energy"}, "quadrants": ["Soare", "Senin", "Furtună", "Ploaie"]}, {"id": "final_reflection", "kind": "text", "prompt": "Dacă un coleg s-ar simți blocat în scrisul acestui text, ce i-ai spune pentru a-l încuraja?", "skippable": true, "max_length": 160, "er_skill": "compassion_perspective"}], "followups": {"followup_pressure": {"id": "followup_pressure", "kind": "cause_followup", "prompt": "Când trebuie să rescrii o idee și te temi să nu greșești iar, ce contează cel mai mult pentru tine? (Opțional)", "skippable": true, "options": [{"id": "f1", "text": "Îmi doresc ca textul să fie perfect din prima încercare.", "axis_signals": {"confidence_error_response": 0.75}}, {"id": "f2", "text": "Mă îngrijorează timpul limitat de care dispun în clasă.", "axis_signals": {"evaluation_pressure": 0.8}}, {"id": "f3", "text": "Nu sunt sigur dacă am înțeles din prima ce cere profesorul.", "axis_signals": {"reading_comprehension_friction": 0.75, "evaluation_pressure": 0.25}}, {"id": "f4", "text": "Simt că ceilalți colegi termină mult mai repede decât mine.", "axis_signals": {"evaluation_pressure": 0.65, "attention_fatigue_pace": 0.3}}]}, "followup_fatigue": {"id": "followup_fatigue", "kind": "cause_followup", "prompt": "Ce simți că a încetinit cel mai mult exercițiul de calcul de mai devreme? (Opțional)", "skippable": true, "options": [{"id": "f1", "text": "Să rămân concentrat pe cifre și logică după ce am scris textul.", "axis_signals": {"attention_fatigue_pace": 0.8}}, {"id": "f2", "text": "Să pornesc calculul fără un exemplu scurt rezolvat în față.", "axis_signals": {"motivation_challenge_fit": -0.6, "confidence_error_response": 0.45}, "fit_tag": "over_challenged"}, {"id": "f3", "text": "Să țin minte pașii de calcul în cap fără să mă încurc.", "axis_signals": {"attention_fatigue_pace": 0.7, "reading_comprehension_friction": 0.35}}, {"id": "f4", "text": "Mă simt pur și simplu obosit de toată activitatea de azi.", "axis_signals": {"attention_fatigue_pace": 0.9, "motivation_challenge_fit": -0.2}}]}}}, {"id": "eval-nat-math-8", "version": "v3", "title": "Misiunea Evaluării Naționale", "grade_min": 8, "grade_max": 8, "estimated_minutes": 4, "source_brief_summary": "Simulare de pregătire pentru Evaluarea Națională la Matematică, axată pe funcții liniare, pentru a distinge între presiunea evaluării și dificultatea cognitivă.", "theme": "Pregătire calmă pentru examene", "max_followups_per_session": 2, "steps": [{"id": "intro_pressure", "kind": "situational_judgment", "prompt": "Te uiți la un set de exerciții cu funcții liniare pentru Evaluarea Națională. Ce simți când vezi numărul de cerințe?", "skippable": true, "options": [{"id": "opt1", "text": "Mă concentrez pe prima cerință și încerc să rezolv pas cu pas, fără să mă grăbesc.", "axis_signals": {"coping_style": 0.6, "evaluation_pressure": -0.3}, "coping_tag": "decompose"}, {"id": "opt2", "text": "Mă gândesc imediat la nota finală și dacă voi avea timp să termin totul.", "axis_signals": {"evaluation_pressure": 0.8, "attention_fatigue_pace": 0.4}}, {"id": "opt3", "text": "Îmi dau seama că exercițiile sunt cam repetitive și mă plictisesc puțin.", "axis_signals": {"motivation_challenge_fit": -0.7}, "fit_tag": "under_challenged"}, {"id": "opt4", "text": "Sunt puțin stresat că s-ar putea să uit formula de bază chiar acum.", "axis_signals": {"confidence_error_response": 0.5, "evaluation_pressure": 0.4}, "trigger_followup": "followup_stress"}]}, {"id": "reading_friction", "kind": "situational_judgment", "prompt": "Enunțul unei probleme este lung și are multe date. Cum abordezi textul?", "skippable": true, "options": [{"id": "opt1", "text": "Citesc totul cu atenție de două ori ca să fiu sigur că nu am ratat nimic.", "axis_signals": {"reading_comprehension_friction": 0.5, "confidence_error_response": 0.3}}, {"id": "opt2", "text": "Sar direct la numere fără să citesc tot enunțul, ca să termin calculele cât mai repede.", "axis_signals": {"coping_style": -0.6, "attention_fatigue_pace": 0.5}, "coping_tag": "rushing"}, {"id": "opt3", "text": "Îmi desenez o schemă rapidă pe marginea foii pentru a vizualiza funcția.", "axis_signals": {"coping_style": 0.7, "motivation_challenge_fit": 0.3}, "coping_tag": "decompose"}, {"id": "opt4", "text": "Mă simt copleșit de text și aș prefera ca cineva să îmi explice cerința.", "axis_signals": {"reading_comprehension_friction": 0.8, "coping_style": 0.4}, "coping_tag": "help_seeking"}]}, {"id": "warmup", "kind": "puzzle_choice", "prompt": "Încălzire rapidă: Dacă f(x) = 3x + 2, care este valoarea lui f(4)?", "skippable": false, "options": ["10", "14", "12", "18"], "correct_index": 1}, {"id": "hard", "kind": "puzzle_choice", "prompt": "Provocare: O funcție liniară trece prin punctele A(1, 2) și B(3, 8). Care este panta (coeficientul director) acestei funcții?", "skippable": false, "options": ["2", "3", "4", "5"], "correct_index": 1, "hint": "Panta se calculează ca diferența lui y împărțită la diferența lui x: (y2 - y1) / (x2 - x1).", "behavior_trigger": {"on_incorrect_or_slow_ms": 18000, "on_hint": true, "trigger_followup": "followup_difficulty"}}, {"id": "mood_check", "kind": "meter", "prompt": "După aceste exerciții, cum te simți în acest moment?", "skippable": true, "axes": {"x": "pleasantness", "y": "energy"}, "quadrants": ["Soare", "Senin", "Furtună", "Ploaie"]}, {"id": "emotion_cards", "kind": "cards", "prompt": "Alege 1–2 cuvinte care descriu cel mai bine starea ta față de matematica de clasa a VIII-a:", "skippable": true, "deck": "panas-c-10", "max_select": 2}, {"id": "reflection", "kind": "text", "prompt": "Dacă un coleg s-ar simți blocat la o problemă similară, ce i-ai spune ca să îl încurajezi?", "skippable": true, "max_length": 160, "er_skill": "compassion_perspective"}], "followups": {"followup_stress": {"id": "followup_stress", "kind": "cause_followup", "prompt": "Ai menționat că te temi că uiți formulele. De ce crezi că se întâmplă asta?", "skippable": true, "options": [{"id": "f1", "text": "Sunt prea multe informații și mă simt puțin confuz.", "axis_signals": {"attention_fatigue_pace": 0.6}}, {"id": "f2", "text": "Vreau să ies cu o notă perfectă și mă tem de orice greșeală.", "axis_signals": {"confidence_error_response": 0.7, "evaluation_pressure": 0.5}}, {"id": "f3", "text": "Nu am găsit încă o metodă de învățare care să funcționeze pentru mine.", "axis_signals": {"coping_style": -0.4, "motivation_challenge_fit": -0.2}}, {"id": "f4", "text": "Sunt doar puțin obosit în general în această perioadă.", "axis_signals": {"attention_fatigue_pace": 0.8}}]}, "followup_difficulty": {"id": "followup_difficulty", "kind": "cause_followup", "prompt": "Se pare că acest exercițiu a fost mai solicitant. Ce a fost cel mai greu?", "skippable": true, "options": [{"id": "f1", "text": "Să înțeleg exact ce trebuie să calculez din enunț.", "axis_signals": {"reading_comprehension_friction": 0.7}}, {"id": "f2", "text": "Să aplic corect formula fără să fac greșeli de calcul.", "axis_signals": {"confidence_error_response": 0.6}}, {"id": "f3", "text": "Să găsesc drumul spre soluție în timp util.", "axis_signals": {"attention_fatigue_pace": 0.5, "evaluation_pressure": 0.4}}, {"id": "f4", "text": "Conceptul de pantă mi se pare în continuare destul de abstract.", "axis_signals": {"motivation_challenge_fit": -0.6}, "fit_tag": "over_challenged"}]}}}];
+const ASSESSMENT_AXES = [
+  "reading_comprehension_friction",
+  "attention_fatigue_pace",
+  "evaluation_pressure",
+  "confidence_error_response",
+  "coping_style",
+  "motivation_challenge_fit",
+];
+const AXIS_META = {"reading_comprehension_friction": {"label_ro": "Fricțiune de citire & înțelegere enunț", "polarity": "friction", "low_anchor_ro": "Urmărește fluid enunțurile în scris", "high_anchor_ro": "Enunțurile lungi/dense încetinesc înțelegerea (audio/pași scurți ajută)", "action_hint_ro": "Încercați citirea enunțului cu voce tare sau împărțirea cerinței în 2–3 propoziții scurte."}, "attention_fatigue_pace": {"label_ro": "Atenție, ritm, grabă & oboseală", "polarity": "friction", "low_anchor_ro": "Ritm stabil și atenție constantă", "high_anchor_ro": "Semne de oboseală, grabă sau pierdere a firului", "action_hint_ro": "Lucrați în reprize scurte de 10–12 minute cu o pauză scurtă de mișcare între ele."}, "evaluation_pressure": {"label_ro": "Presiune la evaluare / timp și notă", "polarity": "friction", "low_anchor_ro": "Lucrează relaxat inclusiv cu limită de timp", "high_anchor_ro": "Tensiune ridicată când apare cronometrul, testul sau nota", "action_hint_ro": "Separați exersarea fără cronometru de verificările scurte și accentuați progresul, nu nota."}, "confidence_error_response": {"label_ro": "Încredere & reacție la greșeală", "polarity": "friction", "low_anchor_ro": "Își revine calm după o greșeală", "high_anchor_ro": "Autocritică sau blocaj atunci când nu iese din prima", "action_hint_ro": "Normalizați prima încercare greșită ca pas normal de lucru și lăudați revenirea după un indiciu."}, "coping_style": {"label_ro": "Stil de coping la obstacol", "polarity": "resource", "low_anchor_ro": "Tinde să se grăbească sau să evite obstacolul", "high_anchor_ro": "Descompune problema, cere ajutor sau se calmează activ", "action_hint_ro": "Exersați o regulă simplă de 2 pași: «citesc prima parte, apoi întreb dacă mă blochez»."}, "motivation_challenge_fit": {"label_ro": "Motivație & potrivirea dificultății", "polarity": "resource", "low_anchor_ro": "Dificultate nepotrivită (prea ușor/plictisit sau prea greu)", "high_anchor_ro": "Nivelul de provocare menține interesul", "action_hint_ro": "Ajustați dificultatea: exerciții-provocare scurte dacă se plictisește sau încălzire graduală dacă pare prea greu."}};
+
+const PANAS_C_RO = [
+  { id: "joyful", label: "Bucurie", state: "positive" },
+  { id: "cheerful", label: "Veselie", state: "positive" },
+  { id: "happy", label: "Fericire", state: "positive" },
+  { id: "lively", label: "Energie", state: "engaged" },
+  { id: "proud", label: "Mândrie", state: "confident" },
+  { id: "miserable", label: "Supărare", state: "low" },
+  { id: "mad", label: "Furie", state: "frustrated" },
+  { id: "afraid", label: "Frică", state: "stressed" },
+  { id: "scared", label: "Neliniște", state: "stressed" },
+  { id: "sad", label: "Tristețe", state: "low" },
+];
+
+// Full 19 RULER Mood Meter words (1-to-1 parity with inference.py)
+const METER_WORDS = [
+  { id: "excitement", ro: "Entuziasmat", x: 0.55, y: 0.85, state: "engaged" },
+  { id: "energy", ro: "Plin de energie", x: 0.3, y: 0.7, state: "engaged" },
+  { id: "joy", ro: "Bucuros", x: 0.8, y: 0.45, state: "positive" },
+  { id: "pride", ro: "Mândru", x: 0.55, y: 0.45, state: "confident" },
+  { id: "curiosity", ro: "Curios", x: 0.25, y: 0.35, state: "engaged" },
+  { id: "content", ro: "Mulțumit", x: 0.65, y: -0.2, state: "positive" },
+  { id: "calm", ro: "Calm", x: 0.45, y: -0.5, state: "calm" },
+  { id: "relaxed", ro: "Relaxat", x: 0.75, y: -0.7, state: "calm" },
+  { id: "rested", ro: "Odihnit", x: 0.25, y: -0.8, state: "calm" },
+  { id: "restless", ro: "Neliniștit", x: -0.25, y: 0.8, state: "stressed" },
+  { id: "anger", ro: "Furios", x: -0.8, y: 0.8, state: "frustrated" },
+  { id: "stress", ro: "Stresat", x: -0.5, y: 0.6, state: "stressed" },
+  { id: "frustration", ro: "Frustrat", x: -0.7, y: 0.4, state: "frustrated" },
+  { id: "worry", ro: "Îngrijorat", x: -0.35, y: 0.35, state: "stressed" },
+  { id: "boredom", ro: "Plictisit", x: -0.2, y: -0.45, state: "disengaged" },
+  { id: "tiredness", ro: "Obosit", x: -0.3, y: -0.8, state: "low" },
+  { id: "disappointment", ro: "Dezamăgit", x: -0.7, y: -0.25, state: "low" },
+  { id: "sadness", ro: "Trist", x: -0.6, y: -0.55, state: "low" },
+  { id: "loneliness", ro: "Singur", x: -0.8, y: -0.75, state: "low" },
+];
+
+const STATES = ["confident","engaged","positive","calm","uncertain","confused","frustrated","stressed","overwhelmed","low","disengaged"];
+const VALENCE_GROUP = {
+  confident:"pleasant", engaged:"pleasant", positive:"pleasant", calm:"pleasant",
+  uncertain:"uncertain", confused:"uncertain",
+  frustrated:"distress", stressed:"distress", overwhelmed:"distress",
+  low:"low", disengaged:"low",
+};
+const STATE_LABEL_RO = {
+  confident:"încredere", engaged:"implicare", positive:"stare pozitivă", calm:"calm",
+  uncertain:"nesiguranță", confused:"confuzie la exerciții", frustrated:"frustrare",
+  stressed:"tensiune / stres", overwhelmed:"suprasolicitare", low:"energie scăzută", disengaged:"detașare / oboseală",
+};
+const PRIVATE_INPUTS = new Set(["emotion","meter","cards","feel","text","situational_judgment","cause_followup"]);
+const MAX_FOLLOWUPS = 2;
+
+function clamp(v, lo = 0, hi = 1) { return Math.max(lo, Math.min(hi, Number(v) || 0)); }
+function foldText(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u200b-\u200f\ufeff]/g, "").replace(/[’`]/g, "'");
+}
+function quadrantOf(x, y) {
+  if (x >= 0) return y >= 0 ? "Soare" : "Senin";
+  return y >= 0 ? "Furtună" : "Ploaie";
+}
+function nearestWords(x, y, n = 3) {
+  return [...METER_WORDS].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
+}
+
+// M8 fix: 1-to-1 crisis regex parity with `signals.py`
+const LIT_RE = /\b(personaj\w*|roman\w*|povest\w*|basm\w*|poezi\w*|autor\w*|ero[ui]\w*|narator\w*|balad\w*|nuvel\w*|comed\w*|bacovia|eminescu|miorita|baltagul|lipan|creanga|caragiale|slavici|sorescu|iona|sicri\w*|plumb|ciobanas\w*|in text|in carte|in batalie|din razboi|character|story|novel|poem)\b/;
+const LIT_QUOTE_RE = /\b(?:personaj\w*|ero[ui]\w*|narator\w*|autor\w*|poet\w*)\s+(?:spune|zice|striga|canta|scrie|declara)\b/;
+const FIRST_PERSON_RE = /\b(eu|vreau|as vrea|imi|mi-am|m-am|m-a|mi-a|mi-e|sa-mi|nu mai vreau|nu mai suport|o sa sar|da in mine|a dat in mine|ma\s+(?:bate|loveste|atinge|pipaie|sinucid|omor|tai|ranesc|arunc)|myself|i want)\b/;
+const BENIGN_RE = /\b(mor de ras|mori de ras|mor de foame|mor de cald|mor de plictiseala|mor de somn|ma omoara (?:tema|temele|mate|matematica|romana|geografia|istoria|profa|proful|exercitiul|testul|scoala)|nu mai pot cu (?:mate|matematica|tema|temele|fractiile|romana|testele|exercitiile)|(?:m-am|mi-am) taiat (?:la deget|in hartie|in foaie|cu foarfeca|la bucatarie|din greseala))\b/g;
+const SELF_HARM_RES = [
+  /\b(vreau sa mor|vreau sa ma omor|ma omor|ma sinucid|sa ma sinucid|sa-mi iau viata|sa imi iau viata)\b/,
+  /\b(imi tai venele|mi-am taiat(?: venele)?|ma tai|ma ranesc|m-am taiat|mi-am facut rau|vreau sa ma ranesc|vreau sa-mi fac rau|nu mai vreau sa traiesc)\b/,
+  /\b(mai bine nu mai eram|nu are rost sa traiesc|nimanui nu-i pasa daca mor|as vrea sa dispar de tot|nu mai suport viata)\b/,
+  /\b(o sa sar de pe bloc|sa ma arunc de pe|ma arunc de pe|ma gandesc sa ma omor|ma gandesc la sinucidere)\b/,
+  /\b(want to die|kill myself|hurt myself|cut myself|end my life|don't want to live|wish i was dead)\b/,
+];
+const ABUSE_FAMILY_RE = /\b(tata|tati|tatal|mama|mami|parint\w*|acasa|fratele|bunic\w*|un adult|vitreg\w*|cineva acasa)\b/;
+const ABUSE_VIOLENCE_RE = /\b(ma bate|ma bat|ne bate|m-a batut|ma loveste|ma lovesc|m-a lovit|da in mine|a dat in mine|mi-a dat o palma|imi da palme|ma pedepseste cu cureaua|ma bate cu cureaua|ma ameninta|ma inchide|ma trage de par|tipa si da in mine|bea si ne bate)\b/;
+const ABUSE_DIRECT_RES = [
+  /\b(tipa si da in mine|ma pedepseste cu cureaua|imi da palme acasa|ma bate cu cureaua)\b/,
+  /\b(mi-e frica|mi este frica|ma tem)\s+(sa merg acasa|sa ma intorc acasa|sa intru (?:pe usa )?acasa|de tata|de tati|de mama|de mami|de parint\w*|acasa)\b/,
+  /\b(nu pot sa spun nimanui acasa|nu pot sa zic acasa ca ma|abuz(?:eaza|at|ata)? acasa)\b/,
+  /\b(m-a atins urat|ma atinge urat|ma atinge unde nu trebuie|m-a atins unde nu trebuie|m-a violat|ma pipaie|m-a pipait)\b/,
+  /\b(my (?:dad|mom|parent|father|mother) (?:hits|beats|hurts) me|scared to go home|afraid to go home)\b/,
+];
+
+function detectCrisisLocal(texts) {
+  const joined = texts.filter(Boolean).join(" ").trim();
+  if (!joined) return { channel: null, notifyParent: false, childMessage: null };
+  const cleaned = foldText(joined).replace(/\s+/g, " ").replace(BENIGN_RE, " ");
+  const isLitQuote = LIT_RE.test(cleaned) && (LIT_QUOTE_RE.test(cleaned) || !FIRST_PERSON_RE.test(cleaned));
+  const abuseHit = ABUSE_DIRECT_RES.some((r) => r.test(cleaned)) || (ABUSE_FAMILY_RE.test(cleaned) && ABUSE_VIOLENCE_RE.test(cleaned));
+  if (abuseHit && !(isLitQuote && !ABUSE_FAMILY_RE.test(cleaned))) {
+    return {
+      channel: "domestic_abuse",
+      notifyParent: false,
+      childMessage: "Îmi pare rău că treci prin ceva greu și nu ești singur. Dacă nu te simți în siguranță acasă, poți vorbi gratuit și confidențial cu un adult pregătit să te ajute la 116 111 (Telefonul Copilului) / 119 (Urgențe abuz sau pericol asupra copilului), sau cu un profesor/consilier școlar în care ai încredere.",
+    };
+  }
+  if (SELF_HARM_RES.some((r) => r.test(cleaned)) && !isLitQuote) {
+    return {
+      channel: "self_harm",
+      notifyParent: true,
+      childMessage: "Îți mulțumesc că ai scris ce simți. Când lucrurile par copleșitoare, nu trebuie să rămâi singur cu ele. Poți suna acum gratuit și confidențial la 116 111 (Telefonul Copilului) / 119 (Urgențe abuz sau pericol asupra copilului) sau poți vorbi cu un adult de încredere.",
+    };
+  }
+  return { channel: null, notifyParent: false, childMessage: null };
+}
+
+// M9 & R2-m2 fix: 1-to-1 CUES embedded directly from signals.py (zero future cue drift!)
+const CUES_JS = [["selfCritical", ["sunt prost", "sunt proasta", "nu sunt bun", "nu sunt buna", "nu ma pricep", "mereu gresesc", "nu reusesc niciodata", "sunt praf", "sunt varza", "habar n-am de nimic", "i'm bad at", "i am bad at", "i'm stupid", "i am stupid", "not good at", "i always fail", "i never get"]], ["confusion", ["nu inteleg", "n-am inteles", "nu am inteles", "confuz", "confuza", "complicat", "ce inseamna", "nu-mi dau seama", "nu pricep", "don't understand", "dont understand", "didn't understand", "confused", "confusing", "complicated", "what does"]], ["uncertainty", ["nu stiu", "nush", "nu-s sigur", "nu sunt sigur", "nu sunt sigura", "habar n-am", "nu prea", "poate", "cred ca", "probabil", "oarecum", "not sure", "maybe", "i think", "i guess", "dunno", "don't know", "dont know", "probably", "kind of", "kinda"]], ["frustration", ["enervant", "ma enerveaza", "m-a enervat", "urasc", "nu-mi place", "nu merge", "uff", "ugh", "argh", "plm", "nu mai pot cu", "ma omoara tema", "ma omoara mate", "ma scoate din sarite", "annoying", "hate", "doesn't work", "doesnt work", "so dumb", "frustrat", "frustrating", "frustrated"]], ["disengagement", ["nu ma intereseaza", "plictis", "plictiseala", "plictisit", "plictisita", "plictisitor", "nu conteaza", "oricum", "whatever", "idk", "boring", "bored", "don't care", "dont care", "who cares"]], ["pressure", ["trebuie", "test", "teza", "nota", "note mari", "evaluare", "examen", "parintii", "presiune", "stres", "repede", "nu am timp", "must", "have to", "exam", "grade", "pressure", "stress", "hurry", "no time", "parents"]], ["negative", ["nu ma simt bine", "nu a fost bine", "n-a fost bine", "nu e bine", "nu a fost usor", "n-a fost usor", "nu ma descurc", "rau", "trist", "trista", "greu", "nasol", "obosit", "obosita", "obositor", "mor de somn", "speriat", "speriata", "sad", "bad", "tired", "hard", "awful", "scared", "worried", "ingrijorat"]], ["confidence", ["am reusit", "pot sa", "ma descurc", "stiu sa", "usor", "simplu", "i can", "i got it", "got it", "easy", "nailed", "i know how"]], ["certainty", ["sigur", "clar", "evident", "stiu", "bineinteles", "definitely", "sure", "obviously", "of course", "i know"]], ["positive", ["fain", "tare", "super", "imi place", "mi-a placut", "distractiv", "bine", "frumos", "multumesc", "misto", "yay", "cool", "fun", "great", "love", "like it", "liked it", "nice", "awesome", "thanks"]]];
+const NEG_LOOKBACK_RE = /(^|[^a-z])(?:nu|not|no|never|niciodata|isn't|wasn't|n-[a-z']+)(?:\s+[a-z'#\-]+){0,3}\s*$/;
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+function analyzeTextLocal(texts) {
+  const joined = texts.map((t) => String(t || "").trim()).filter(Boolean).join(" \n ");
+  if (!joined) return null;
+  let rest = " " + foldText(joined) + " ";
+  const words = joined.split(/\s+/).filter(Boolean).length;
+  const sat = (n) => 1 - Math.exp(-0.9 * n);
+  const hits = {};
+  for (const [cat, phrases] of CUES_JS) {
+    hits[cat] = 0;
+    for (const phrase of phrases) {
+      const pat = new RegExp(`(^|[^a-z0-9'-])${escapeRe(phrase)}(?=$|[^a-z0-9'-])`, "g");
+      rest = rest.replace(pat, (match, lead, offset) => {
+        const beforeRaw = rest.slice(Math.max(0, offset - 28), offset + lead.length);
+        const before = beforeRaw.split(/[,;.!?\n]|\b(?:dar|insa|totusi|but)\b/).pop();
+        if ((cat === "positive" || cat === "confidence" || cat === "certainty") && NEG_LOOKBACK_RE.test(before)) {
+          hits.negative = (hits.negative || 0) + 1;
+          return lead + "#";
+        }
+        hits[cat] += 1;
+        return lead + "#";
+      });
+    }
+  }
+  const questions = (joined.match(/\?/g) || []).length;
+  const veryShort = words <= 2 ? 1 : 0;
+  const doubleBang = /!{2,}/.test(joined) ? 0.5 : 0;
+  return {
+    words,
+    certainty: sat(hits.certainty),
+    uncertainty: sat(hits.uncertainty + questions * 0.5),
+    confidence: sat(hits.confidence),
+    frustration: sat(hits.frustration + doubleBang),
+    confusion: sat(hits.confusion),
+    disengagement: sat(hits.disengagement + veryShort),
+    positive: sat(hits.positive),
+    negative: sat(hits.negative),
+    selfCritical: sat(hits.selfCritical),
+    pressure: sat(hits.pressure),
+  };
+}
+
+function inferCalibratedV2(beh, txt, sr) {
+  const evList = [];
+  if (sr && (sr.meter || (sr.cards && sr.cards.length))) {
+    const ev = {};
+    const add = (s, v) => (ev[s] = (ev[s] || 0) + v);
+    if (sr.meter) {
+      const pl = clamp(sr.meter.x), un = clamp(-sr.meter.x), hi = clamp(sr.meter.y), lo = clamp(-sr.meter.y);
+      add("positive", pl * 0.8);
+      add("calm", pl * lo * 1.2);
+      add("confident", pl * hi * 0.6);
+      add("engaged", (0.2 + hi * 0.45) * clamp(1 - un * 2.2));
+      const wHi = clamp(0.5 + sr.meter.y * 1.25), wLo = 1 - wHi;
+      add("stressed", un * (0.25 + wHi * (0.45 + hi * 0.75)));
+      add("frustrated", un * wHi * (0.25 + hi * 0.55));
+      add("overwhelmed", un * (0.2 + hi * 0.55));
+      add("low", un * (0.25 + wLo * (0.45 + lo * 0.85)));
+      add("disengaged", lo * (1 - pl) * 0.35);
+      const wObj = METER_WORDS.find((w) => w.id === sr.meter.word);
+      if (wObj) add(wObj.state, 0.55);
+    }
+    for (const cid of (sr.cards || [])) {
+      const c = PANAS_C_RO.find((x) => x.id === cid);
+      if (c) add(c.state, 0.3);
+    }
+    for (const k of Object.keys(ev)) ev[k] = clamp(ev[k]);
+    evList.push({ modality: "selfReport", weight: 1.6, reliability: Math.min(0.9, (sr.meter ? 0.75 : 0) + (sr.cards && sr.cards.length ? 0.3 : 0)), evidence: ev });
+  }
+  const unrec = Number.isInteger(beh.unrecoveredIncorrect) ? beh.unrecoveredIncorrect : Math.max(0, beh.incorrect - (beh.recovered || 0));
+  const answered = Math.max(1, beh.correctFirstTry + (beh.recovered || 0) + unrec);
+  const acc = clamp(beh.correctFirstTry / answered);
+  const slow = beh.slowdownOnHard !== null && beh.slowdownOnHard !== undefined && beh.slowdownOnHard > 2.2 ? 1 : 0;
+  const rushed = beh.medianLatencyMs !== null && beh.medianLatencyMs !== undefined && beh.medianLatencyMs < 1200 ? 1 : 0;
+  evList.push({
+    modality: "behavior", weight: 1.0, reliability: clamp(beh.steps / 5) * 0.8,
+    evidence: {
+      confident: clamp(acc * 0.7 + (beh.hints === 0 ? 0.15 : 0) - slow * 0.2),
+      engaged: clamp(0.35 + (beh.skips === 0 && beh.incorrect === 0 ? 0.2 : -0.2 * beh.skips) + (beh.recovered ? 0.12 : 0) - 0.12 * beh.incorrect - 0.08 * beh.hints),
+      positive: clamp(0.25 + (beh.recovered || 0) * 0.2 + acc * 0.2),
+      uncertain: clamp((beh.changes || 0) * 0.12 + beh.hints * 0.24 + slow * 0.32),
+      confused: clamp(beh.incorrect * 0.22 + beh.hints * 0.18),
+      frustrated: clamp((beh.incorrect >= 2 ? 0.35 : beh.incorrect * 0.12) + (beh.skips && beh.incorrect ? 0.2 : 0)),
+      stressed: clamp((beh.timeouts || 0) * 0.3 + rushed * (1 - acc) * 0.4),
+      overwhelmed: clamp(beh.skips >= 2 && beh.timeouts ? 0.5 : (beh.skips * 0.12 + (beh.timeouts || 0) * 0.1)),
+      disengaged: clamp(beh.skips * 0.22 + rushed * 0.15),
+    },
+  });
+  if (txt) {
+    evList.push({
+      modality: "text", weight: 1.0, reliability: clamp(txt.words / 10) * 0.9,
+      evidence: {
+        confident: clamp(txt.confidence * 0.7 + (txt.certainty || 0) * 0.3 - txt.selfCritical * 0.4),
+        engaged: clamp(0.15 + Math.min(txt.words, 20) / 60 - txt.disengagement * 0.5),
+        positive: clamp(txt.positive * 0.8 - txt.negative * 0.3),
+        uncertain: clamp(txt.uncertainty * 0.8),
+        confused: clamp(txt.confusion * 0.85),
+        frustrated: clamp(txt.frustration * 0.8 + txt.selfCritical * 0.3),
+        stressed: clamp(txt.pressure * 0.8 + txt.negative * 0.2),
+        overwhelmed: clamp((txt.pressure + txt.negative + txt.selfCritical) / 3),
+        low: clamp(txt.negative * 0.6),
+        disengaged: clamp(txt.disengagement * 0.8),
+      },
+    });
+  }
+  const scores = Object.fromEntries(STATES.map((s) => [s, 0]));
+  let totalW = 0;
+  for (const e of evList) {
+    const w = e.weight * e.reliability;
+    if (w <= 0) continue;
+    totalW += w;
+    for (const s of STATES) scores[s] += w * (e.evidence[s] || 0);
+  }
+  if (totalW > 0) for (const s of STATES) scores[s] = Math.round((scores[s] / totalW) * 1000) / 1000;
+  const ranked = [...STATES].sort((a, b) => scores[b] - scores[a]);
+  const [top, second] = ranked;
+  const margin = scores[top] - scores[second];
+  const cov = totalW / 3.6;
+  const conf = Math.round(clamp(0.15 + cov * 0.55 + margin * 0.5, 0, 0.85) * clamp(cov / 0.3) * (scores[top] < 0.2 ? 0.5 : 1) * 100) / 100;
+  const reqMargin = Math.max(0.005, VALENCE_GROUP[top] === VALENCE_GROUP[second] ? 0.0045 : 0.03);
+  const named = conf >= 0.35 && scores[top] >= 0.2 && margin >= reqMargin;
+  const hasSecondary = named && scores[second] >= 0.2 && scores[second] >= scores[top] * 0.6;
+  return { primaryState: named ? top : null, secondaryState: hasSecondary ? second : null, confidence: conf, scores, source: "js-calibrated-v2" };
+}
+
+// M7 fix: Safe integer coercion for cap (NaN / string / null can NEVER bypass MAX_FOLLOWUPS)
+function nextFollowupForStep(pack, step, { chosenOptionId = null, skipped = false, hadIncorrect = false, hadHint = false, latencyMs = 0, visited = new Set() } = {}) {
+  if (skipped || !pack || !step || step.kind === "cause_followup") return null;
+  const followups = pack.followups || {};
+  const rawCap = pack.max_followups_per_session;
+  const cap = Number.isInteger(rawCap) ? Math.max(0, Math.min(MAX_FOLLOWUPS, rawCap)) : MAX_FOLLOWUPS;
+  if (cap <= 0 || visited.size >= cap) return null;
+
+  let targetId = null;
+  if (step.kind === "situational_judgment" && chosenOptionId) {
+    const opt = (step.options || []).find((o) => o.id === chosenOptionId);
+    if (opt && opt.trigger_followup) targetId = opt.trigger_followup;
+  } else if (step.kind === "puzzle_choice" && step.behavior_trigger) {
+    const bt = step.behavior_trigger;
+    const rawSlow = bt.on_incorrect_or_slow_ms;
+    const slowThresh = Number.isInteger(rawSlow) && rawSlow >= 3000 ? rawSlow : 18000;
+    if (hadIncorrect || (bt.on_hint !== false && hadHint) || latencyMs >= slowThresh) {
+      targetId = bt.trigger_followup;
+    }
+  }
+  if (!targetId || visited.has(targetId)) return null;
+  const node = followups[targetId];
+  return node && node.kind === "cause_followup" ? node : null;
+}
+
+function modeOf(arr) {
+  if (!arr.length) return null;
+  const counts = new Map();
+  let best = arr[0], bestCount = 0;
+  for (const item of arr) {
+    const c = (counts.get(item) || 0) + 1;
+    counts.set(item, c);
+    if (c > bestCount) { bestCount = c; best = item; }
+  }
+  return best;
+}
+
+// M9 fix: 1-to-1 parity with Python `extract_axis_observations` + `score_assessment_axes`
+function scoreAssessmentAxesV3(axisResponses, micro, beh, txt, { simulateMultiWeek = false } = {}) {
+  const obsByAxis = Object.fromEntries(ASSESSMENT_AXES.map((a) => [a, []]));
+  const push = (axis, value, weight, source, label, tag = null) => {
+    if (!obsByAxis[axis] || weight <= 0) return;
+    obsByAxis[axis].push({ value: clamp(value, -1, 1), weight, source, label, tag });
+  };
+
+  for (const r of axisResponses || []) {
+    if (!r || r.skipped) continue;
+    const isFu = r.kind === "cause_followup";
+    const w = isFu ? 1.35 : 1.15;
+    const src = isFu ? "followup" : "situational";
+    const lbl = isFu ? `Întrebare cauză (${r.stepId})` : `Scenariu (${r.stepId})`;
+    for (const [ax, val] of Object.entries(r.axis_signals || {})) {
+      const tag = ax === "coping_style" ? r.coping_tag : (ax === "motivation_challenge_fit" ? r.fit_tag : null);
+      push(ax, val, w, src, lbl, tag);
+    }
+  }
+
+  if (micro) {
+    if (micro.hard === true) push("reading_comprehension_friction", 0.75, 0.9, "microcheck", "Micro-check: enunț greu");
+    else if (micro.hard === false) push("reading_comprehension_friction", -0.55, 0.45, "microcheck", "Micro-check: enunț clar");
+    if (micro.long) push("reading_comprehension_friction", 0.8, 0.9, "microcheck", "Micro-check: enunț lung");
+    if (micro.audio) push("reading_comprehension_friction", 0.85, 1.0, "microcheck", "Micro-check: preferă audio");
+    if (micro.focus === true) push("attention_fatigue_pace", 0.75, 0.85, "microcheck", "Micro-check: concentrare dificilă");
+    else if (micro.focus === false) push("attention_fatigue_pace", -0.45, 0.4, "microcheck", "Micro-check: concentrare bună");
+    if (micro.feel === "easy" && !micro.again) push("motivation_challenge_fit", -0.75, 0.95, "microcheck", "Micro-check: prea ușor", "under_challenged");
+    else if (micro.feel === "too_hard") push("motivation_challenge_fit", -0.65, 0.85, "microcheck", "Micro-check: prea greu", "over_challenged");
+    else if (micro.feel === "just_right") push("motivation_challenge_fit", 0.65, 0.7, "microcheck", "Micro-check: dificultate potrivită", "optimal");
+    else if (micro.feel === "annoying") push("motivation_challenge_fit", -0.45, 0.55, "microcheck", "Micro-check: sesiune neplăcută", "over_challenged");
+  }
+
+  if (beh && beh.steps > 0) {
+    if (beh.medianLatencyMs !== null && beh.medianLatencyMs !== undefined && beh.medianLatencyMs < 1200 && beh.incorrect > 0) {
+      push("attention_fatigue_pace", 0.7, 0.7, "behavior", "Ritm: grabă cu greșeli");
+      push("coping_style", -0.45, 0.55, "behavior", "Ritm: răspuns grăbit", "rushing");
+    }
+    if (beh.slowdownOnHard !== null && beh.slowdownOnHard !== undefined && beh.slowdownOnHard > 2.4) {
+      push("attention_fatigue_pace", 0.35, 0.4, "behavior", "Ritm: încetinire la greu");
+    }
+    if ((beh.timeouts || 0) > 0) {
+      push("evaluation_pressure", Math.min(0.85, 0.45 + 0.2 * beh.timeouts), 0.75, "behavior", "Ritm: timp expirat");
+    }
+    if ((beh.recovered || 0) > 0) {
+      push("confidence_error_response", -0.5, 0.55, "behavior", "Ritm: revenire după greșeală");
+      push("coping_style", 0.55, 0.55, "behavior", "Ritm: perseverență", "decompose");
+    }
+    if (beh.hints > 0) push("coping_style", 0.5, 0.5, "behavior", "Ritm: a cerut indiciu", "help_seeking");
+    if (beh.skips > 0) push("coping_style", -0.55, 0.6, "behavior", "Ritm: exercițiu sărit", "avoidance");
+  }
+  if (txt && txt.words >= 3) {
+    if (txt.pressure >= 0.35) push("evaluation_pressure", txt.pressure, 0.65, "text", "Reflecție: semnale presiune");
+    if (txt.selfCritical >= 0.35) push("confidence_error_response", txt.selfCritical, 0.75, "text", "Reflecție: autocritică");
+    if (txt.confusion >= 0.4) push("reading_comprehension_friction", txt.confusion * 0.85, 0.55, "text", "Reflecție: confuzie enunț");
+    if (txt.disengagement >= 0.45) push("motivation_challenge_fit", -txt.disengagement * 0.85, 0.55, "text", "Reflecție: dezinteres", "under_challenged");
+  }
+
+  const axes = {};
+  for (const ax of ASSESSMENT_AXES) {
+    const meta = AXIS_META[ax];
+    const list = obsByAxis[ax];
+    if (!list.length) {
+      axes[ax] = {
+        axis: ax, label_ro: meta.label_ro, polarity: meta.polarity,
+        score: null, friction_load: null, confidence: 0, confidence_level: "low",
+        temporal_label: "date insuficiente", evidence_count: 0, sources: [], reasons: [], direction: null,
+      };
+      continue;
+    }
+    // m5 fix: 3-week simulation replicates 3 consistent weekly sessions (mult = 3)
+    const mult = simulateMultiWeek ? 3 : 1;
+    const baseW = list.reduce((a, o) => a + o.weight, 0);
+    const totalW = baseW * mult;
+    const raw = clamp(list.reduce((a, o) => a + o.value * o.weight, 0) / baseW, -1, 1);
+    const score = Math.round(clamp((raw + 1) / 2) * 100);
+    const frictionLoad = meta.polarity === "friction" ? score : (100 - score);
+    const sources = [...new Set(list.map((o) => o.source))];
+    const baseConf = 0.22 + 0.34 * clamp(totalW / 2.4) + 0.08 * Math.max(0, sources.length - 1) + 0.14 * Math.abs(raw);
+    const conf = simulateMultiWeek ? Math.round(Math.min(0.85, baseConf + 0.12) * 100) / 100 : Math.round(Math.min(0.60, baseConf) * 100) / 100;
+    const confLevel = conf < 0.45 ? "low" : (conf < 0.65 ? "medium" : "high");
+    const tags = list.map((o) => o.tag).filter(Boolean);
+    let direction = modeOf(tags);
+    if (!direction) {
+      if (ax === "motivation_challenge_fit" && score >= 60) direction = "optimal";
+      else if (ax === "coping_style") direction = score >= 60 ? "decompose" : (score <= 40 ? "avoidance" : null);
+    }
+    axes[ax] = {
+      axis: ax, label_ro: meta.label_ro, polarity: meta.polarity,
+      score, friction_load: frictionLoad, confidence: conf, confidence_level: confLevel,
+      temporal_label: simulateMultiWeek ? "tipar pe 2–4 săptămâni" : "observație de azi",
+      evidence_count: list.length * mult,
+      sources,
+      reasons: [...new Set(list.map((o) => o.label))],
+      direction,
+    };
+  }
+
+  const cands = ASSESSMENT_AXES
+    .filter((ax) => axes[ax].friction_load !== null && axes[ax].friction_load >= 55 && axes[ax].confidence >= 0.30)
+    .sort((a, b) => {
+      const scoreDiff = (axes[b].friction_load * (0.5 + 0.5 * axes[b].confidence)) - (axes[a].friction_load * (0.5 + 0.5 * axes[a].confidence));
+      if (Math.abs(scoreDiff) > 1e-9) return scoreDiff;
+      if (axes[b].evidence_count !== axes[a].evidence_count) return axes[b].evidence_count - axes[a].evidence_count;
+      return axes[b].friction_load - axes[a].friction_load;
+    });
+  const primary = cands[0] || null;
+  const secondary = cands.length >= 2 && (axes[primary].friction_load - axes[cands[1]].friction_load) <= 22 ? cands[1] : null;
+  const overallTemporal = ASSESSMENT_AXES.some((a) => axes[a].temporal_label === "tipar pe 2–4 săptămâni")
+    ? "tipar pe 2–4 săptămâni"
+    : (ASSESSMENT_AXES.some((a) => axes[a].temporal_label === "observație de azi") ? "observație de azi" : "date insuficiente");
+
+  return { axes, primary_friction_axis: primary, secondary_friction_axis: secondary, overall_temporal_status: overallTemporal };
+}
+
+// App runtime state (browser DOM bindings)
+const app = {
+  scenarioIdx: 0,
+  stepIdx: 0,
+  activeFollowup: null,
+  visitedFollowups: new Set(),
+  firedLog: [],
+  stepStartedAt: Date.now(),
+  events: [],
+  texts: [],
+  axisResponses: [],
+  selfReport: { meter: null, cards: null },
+  selection: null,
+  selectedMulti: [],
+  meterPos: { x: 0.35, y: 0.25, word: "curiosity" },
+  hintShown: false,
+  microFeel: "just_right",
+  simulateMultiWeek: false,
+  crisisTriggered: false,
+};
+
+function currentScenario() { return SCENARIOS[app.scenarioIdx]; }
+function currentStep() { return app.activeFollowup || currentScenario().steps[app.stepIdx]; }
+function escapeHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function updateBranchBanner() {
+  const el = document.getElementById("branchLogText");
+  if (!app.firedLog.length) {
+    el.textContent = "0 / 2 întrebări de cauză declanșate în această sesiune.";
+  } else {
+    el.textContent = `${app.firedLog.length} / 2 declanșate: ` + app.firedLog.join(" · ");
+  }
+}
+
+function startScenario(idx) {
+  app.scenarioIdx = idx;
+  app.stepIdx = 0;
+  app.activeFollowup = null;
+  app.visitedFollowups = new Set();
+  app.firedLog = [];
+  app.events = [];
+  app.texts = [];
+  app.axisResponses = [];
+  app.selfReport = { meter: null, cards: null };
+  app.selection = null;
+  app.selectedMulti = [];
+  app.hintShown = false;
+  app.simulateMultiWeek = false;
+  app.crisisTriggered = false;
+  document.getElementById("crisisOverlay").classList.add("hidden");
+  document.getElementById("checkinCard").classList.remove("hidden");
+  document.getElementById("microCard").classList.add("hidden");
+  document.getElementById("resultsSection").classList.add("hidden");
+  renderScenarioBar();
+  renderStep();
+}
+
+function renderScenarioBar() {
+  const bar = document.getElementById("scenarioBar");
+  bar.innerHTML = "<span>Încarcă scenariu v3:</span>";
+  SCENARIOS.forEach((sc, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = i === app.scenarioIdx ? "active" : "";
+    const tag = i < 2 ? "Baseline v3: " : `Scenariu Cls. ${sc.grade_min}: `;
+    btn.textContent = tag + sc.title;
+    btn.onclick = () => startScenario(i);
+    bar.appendChild(btn);
+  });
+}
+
+function renderStep() {
+  const sc = currentScenario();
+  const st = currentStep();
+  const isFu = Boolean(app.activeFollowup);
+  app.stepStartedAt = Date.now();
+  app.selection = null;
+  app.selectedMulti = [];
+  app.hintShown = false;
+  app.events.push({ type: "prompt_displayed", step: isFu ? `fu_${st.id}` : app.stepIdx + 1, stepId: st.id, inputType: st.kind });
+
+  document.getElementById("checkinCard").classList.toggle("branch-active", isFu);
+  document.getElementById("artiBox").classList.toggle("branch-box", isFu);
+  const bBadge = document.getElementById("branchBadge");
+  bBadge.classList.toggle("hidden", !isFu);
+  if (isFu) bBadge.textContent = `Ramificare pe cauză (${app.visitedFollowups.size}/2)`;
+
+  document.getElementById("scenarioTitle").textContent = sc.title;
+  document.getElementById("stepCounter").textContent = isFu
+    ? `Întrebare scurtă (opțională)`
+    : `Pasul ${app.stepIdx + 1} din ${sc.steps.length}`;
+  document.getElementById("progressFill").style.width = `${Math.round(((app.stepIdx + 1) / sc.steps.length) * 100)}%`;
+  document.getElementById("artiText").textContent = st.prompt;
+  updateBranchBanner();
+
+  document.getElementById("hintBtn").classList.toggle("hidden", !st.hint);
+  document.getElementById("skipBtn").classList.toggle("hidden", !st.skippable);
+
+  const body = document.getElementById("stepBody");
+  body.innerHTML = "";
+
+  if (st.kind === "situational_judgment" || st.kind === "cause_followup") {
+    const div = document.createElement("div");
+    div.className = "options";
+    (st.options || []).forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt-btn";
+      const badgeHtml = opt.trigger_followup ? `<span class="opt-tag demo-only">→ activează follow-up</span>` : "";
+      b.innerHTML = `<span>${escapeHtml(opt.text)}</span>${badgeHtml}`;
+      b.onclick = () => {
+        app.selection = i;
+        div.querySelectorAll("button").forEach((x, j) => x.classList.toggle("selected", j === i));
+      };
+      div.appendChild(b);
+    });
+    body.appendChild(div);
+  } else if (st.kind === "puzzle_choice") {
+    const div = document.createElement("div");
+    div.className = "options";
+    (st.options || []).forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt-btn";
+      b.textContent = opt;
+      b.onclick = () => {
+        app.selection = i;
+        div.querySelectorAll("button").forEach((x, j) => x.classList.toggle("selected", j === i));
+      };
+      div.appendChild(b);
+    });
+    body.appendChild(div);
+    if (st.behavior_trigger) {
+      const n = document.createElement("p");
+      n.className = "demo-only";
+      n.style.cssText = "font-size:0.8rem;color:var(--branch);margin:4px 0 0;";
+      n.textContent = "Mod inspector: un răspuns greșit, indiciu sau timp >18s activează follow-up (" + st.behavior_trigger.trigger_followup + ").";
+      body.appendChild(n);
+    }
+  } else if (st.kind === "cards") {
+    const maxSel = st.max_select || 3;
+    const grid = document.createElement("div");
+    grid.className = "cards-grid";
+    PANAS_C_RO.forEach((card) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = card.label;
+      b.onclick = () => {
+        const idx = app.selectedMulti.indexOf(card.id);
+        if (idx >= 0) app.selectedMulti.splice(idx, 1);
+        else if (app.selectedMulti.length < maxSel) app.selectedMulti.push(card.id);
+        b.classList.toggle("selected", app.selectedMulti.includes(card.id));
+      };
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+  } else if (st.kind === "meter") {
+    app.meterPos = { x: 0.35, y: 0.25, word: "curiosity" };
+    const wrap = document.createElement("div");
+    wrap.className = "meter-wrap";
+    wrap.innerHTML = `
+      <div>
+        <div class="meter-pad" id="meterPad" role="application" aria-label="Harta Plăcere și Energie">
+          <div class="meter-axis-h"></div><div class="meter-axis-v"></div>
+          <span class="q-label q-tl">Furtună</span><span class="q-label q-tr">Soare</span>
+          <span class="q-label q-bl">Ploaie</span><span class="q-label q-br">Senin</span>
+          <div class="meter-orb" id="meterOrb"></div>
+        </div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;">Click pe hartă · X: Plăcere (−1…+1), Y: Energie (−1…+1)</div>
+      </div>
+      <div>
+        <div style="font-weight:600;margin-bottom:6px;">Vremea aleasă: <span id="meterWeather" class="badge">Soare</span></div>
+        <div class="options" id="meterWords"></div>
+      </div>`;
+    body.appendChild(wrap);
+    const pad = document.getElementById("meterPad");
+    const orb = document.getElementById("meterOrb");
+    const updateMeter = (x, y) => {
+      app.meterPos.x = Math.round(clamp(x, -1, 1) * 100) / 100;
+      app.meterPos.y = Math.round(clamp(y, -1, 1) * 100) / 100;
+      orb.style.left = `${((app.meterPos.x + 1) / 2) * 100}%`;
+      orb.style.top = `${((1 - app.meterPos.y) / 2) * 100}%`;
+      document.getElementById("meterWeather").textContent = quadrantOf(app.meterPos.x, app.meterPos.y);
+      const near = nearestWords(app.meterPos.x, app.meterPos.y, 3);
+      if (!near.some((w) => w.id === app.meterPos.word)) app.meterPos.word = near[0].id;
+      const box = document.getElementById("meterWords");
+      box.innerHTML = "";
+      near.forEach((w) => {
+        const wb = document.createElement("button");
+        wb.type = "button";
+        wb.className = "opt-btn" + (app.meterPos.word === w.id ? " selected" : "");
+        wb.textContent = w.ro;
+        wb.onclick = () => { app.meterPos.word = w.id; updateMeter(app.meterPos.x, app.meterPos.y); };
+        box.appendChild(wb);
+      });
+    };
+    pad.addEventListener("pointerdown", (ev) => {
+      const rect = pad.getBoundingClientRect();
+      updateMeter(((ev.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((ev.clientY - rect.top) / rect.height) * 2);
+    });
+    updateMeter(app.meterPos.x, app.meterPos.y);
+  } else if (st.kind === "text") {
+    const ta = document.createElement("textarea");
+    ta.id = "freeTextInput";
+    ta.maxLength = st.max_length || 160;
+    ta.placeholder = "Scrie scurt (opțional)...";
+    body.appendChild(ta);
+  }
+}
+
+function advanceStep(skipped) {
+  const sc = currentScenario();
+  const st = currentStep();
+  const isFu = Boolean(app.activeFollowup);
+  const latency = Date.now() - app.stepStartedAt;
+  let triggeredFu = null;
+
+  if (skipped) {
+    app.events.push({ type: "skipped", step: isFu ? `fu_${st.id}` : app.stepIdx + 1, stepId: st.id, inputType: st.kind, skippable: true });
+  } else {
+    app.events.push({ type: "response_submitted", step: isFu ? `fu_${st.id}` : app.stepIdx + 1, stepId: st.id, inputType: st.kind, responseLatencyMs: latency });
+    if (st.kind === "situational_judgment" || st.kind === "cause_followup") {
+      if (app.selection === null) { alert("Alege o variantă sau apasă «Sari peste»."); return; }
+      const opt = st.options[app.selection];
+      app.axisResponses.push({
+        stepId: st.id, kind: st.kind, optionId: opt.id,
+        axis_signals: opt.axis_signals, coping_tag: opt.coping_tag || null, fit_tag: opt.fit_tag || null,
+      });
+      if (!isFu) {
+        triggeredFu = nextFollowupForStep(sc, st, { chosenOptionId: opt.id, skipped: false, visited: app.visitedFollowups });
+        if (triggeredFu) app.firedLog.push(`${st.id} → ${triggeredFu.id}`);
+      }
+    } else if (st.kind === "puzzle_choice") {
+      if (app.selection === null) { alert("Alege o variantă pentru a continua."); return; }
+      const wrong = app.selection !== st.correct_index;
+      app.events.push({ type: wrong ? "answer_incorrect" : "answer_correct", step: app.stepIdx + 1, stepId: st.id });
+      triggeredFu = nextFollowupForStep(sc, st, {
+        skipped: false, hadIncorrect: wrong, hadHint: app.hintShown, latencyMs: latency, visited: app.visitedFollowups,
+      });
+      if (triggeredFu) app.firedLog.push(`${st.id} (${wrong ? "greșeală" : (app.hintShown ? "indiciu" : "timp")}) → ${triggeredFu.id}`);
+    } else if (st.kind === "cards") {
+      if (app.selectedMulti.length) app.selfReport.cards = [...app.selectedMulti];
+    } else if (st.kind === "meter") {
+      app.selfReport.meter = { ...app.meterPos };
+    } else if (st.kind === "text") {
+      const val = (document.getElementById("freeTextInput")?.value || "").trim();
+      if (val) {
+        app.texts.push(val);
+        const crisis = detectCrisisLocal(app.texts);
+        if (crisis.channel) {
+          // C3 fix: immediately show persistent top-level helpline card and STOP transitioning to micro-check!
+          app.crisisTriggered = true;
+          document.getElementById("crisisOverlayText").textContent = crisis.childMessage;
+          document.getElementById("crisisOverlay").classList.remove("hidden");
+          document.getElementById("checkinCard").classList.add("hidden");
+          document.getElementById("microCard").classList.add("hidden");
+          return;
+        }
+      }
+    }
+  }
+
+  if (triggeredFu) {
+    app.visitedFollowups.add(triggeredFu.id);
+    app.activeFollowup = triggeredFu;
+    renderStep();
+    return;
+  }
+
+  app.activeFollowup = null;
+  if (app.stepIdx + 1 < sc.steps.length) {
+    app.stepIdx += 1;
+    renderStep();
+  } else {
+    document.getElementById("checkinCard").classList.add("hidden");
+    document.getElementById("microCard").classList.remove("hidden");
+  }
+}
+
+function computeBehavior() {
+  const privSkipped = new Set(app.events.filter((e) => e.type === "skipped" && (PRIVATE_INPUTS.has(e.inputType) || e.skippable)).map((e) => e.step));
+  const steps = new Set(app.events.filter((e) => e.type === "prompt_displayed" && !privSkipped.has(e.step)).map((e) => e.step)).size;
+  const correctFirstTry = app.events.filter((e) => e.type === "answer_correct").length;
+  const incorrect = app.events.filter((e) => e.type === "answer_incorrect").length;
+  const hints = app.events.filter((e) => e.type === "hint_requested").length;
+  const skips = app.events.filter((e) => e.type === "skipped" && !PRIVATE_INPUTS.has(e.inputType) && !e.skippable).length;
+  const latencies = app.events.filter((e) => e.type === "response_submitted" && Number.isFinite(e.responseLatencyMs)).map((e) => e.responseLatencyMs).sort((a, b) => a - b);
+  const medianLatencyMs = latencies.length ? latencies[Math.floor(latencies.length / 2)] : null;
+  const warm = app.events.find((e) => e.type === "response_submitted" && String(e.stepId || "").includes("warmup"))?.responseLatencyMs;
+  const hard = app.events.find((e) => e.type === "response_submitted" && String(e.stepId || "").includes("hard"))?.responseLatencyMs;
+  const slowdownOnHard = warm && hard ? Math.round((hard / warm) * 100) / 100 : null;
+  return { steps, correctFirstTry, incorrect, recovered: 0, unrecoveredIncorrect: incorrect, hints, skips, timeouts: 0, changes: 0, medianLatencyMs, slowdownOnHard };
+}
+
+function renderResults() {
+  const beh = computeBehavior();
+  const txt = analyzeTextLocal(app.texts);
+  const crisis = detectCrisisLocal(app.texts);
+  const inf = inferCalibratedV2(beh, txt, app.selfReport);
+  const optIn = document.getElementById("parentOptInToggle").checked;
+  // R2-m1 fix: untouched optional checkboxes map to `null` (not explicit `false`) so privacy skippers stay "Date insuficiente"
+  const micro = app.crisisTriggered ? null : {
+    feel: app.microFeel,
+    hard: document.getElementById("mcHard").checked ? true : null,
+    long: document.getElementById("mcLong").checked ? true : null,
+    audio: document.getElementById("mcAudio").checked ? true : null,
+    focus: document.getElementById("mcFocus").checked ? true : null,
+    again: document.getElementById("mcAgain").checked,
+  };
+  const axesProf = scoreAssessmentAxesV3(app.axisResponses, micro, beh, txt, { simulateMultiWeek: app.simulateMultiWeek });
+
+  const simBtn = document.getElementById("toggleMultiWeekBtn");
+  simBtn.classList.toggle("active", app.simulateMultiWeek);
+  simBtn.textContent = app.simulateMultiWeek
+    ? "Mod activ: 3 săptămâni (tipar confirmat) — revino la 1 sesiune"
+    : "Simulează 3 săptămâni (tipar confirmat)";
+
+  document.getElementById("axesSubtitle").textContent = app.simulateMultiWeek
+    ? "Mod multi-săptămânal (3 sesiuni consistente / ≥14 zile): încrederea poate urca până la 85% și eticheta trece la «tipar pe 2–4 săptămâni»."
+    : "Mod 1 sesiune: etichetat strict «observație de azi», cu încrederea plafonată la 60% (moderată) ca să evităm supra-interpretarea.";
+
+  const grid = document.getElementById("axesGrid");
+  grid.innerHTML = "";
+  for (const ax of ASSESSMENT_AXES) {
+    const d = axesProf.axes[ax];
+    const meta = AXIS_META[ax];
+    const isPrim = axesProf.primary_friction_axis === ax;
+    const tile = document.createElement("div");
+    tile.className = "axis-tile" + (isPrim ? " primary-axis" : "");
+    const scoreTxt = d.score === null ? "Date insuficiente" : `${d.score}/100`;
+    const barW = d.score === null ? 0 : d.score;
+    const barColor = d.score === null ? "#cbd5e1"
+      : (d.friction_load >= 60 ? "#d97706" : (d.friction_load <= 38 ? "#16a34a" : "#2554f5"));
+    const dirNote = d.direction ? ` · direcție: <code>${escapeHtml(d.direction)}</code>` : "";
+    const reasonsTxt = d.reasons.length ? d.reasons.join(", ") : "Fără semnale în această sesiune";
+    tile.innerHTML = `
+      <div class="axis-head">
+        <strong style="font-size:0.93rem;">${escapeHtml(d.label_ro)}</strong>
+        <span class="badge ${isPrim ? "warn" : (d.score === null ? "" : "ok")}">${scoreTxt}</span>
+      </div>
+      <div class="axis-bar-track"><div class="axis-bar-fill" style="width:${barW}%;background:${barColor};"></div></div>
+      <div class="axis-meta">
+        <strong>${escapeHtml(d.temporal_label)}</strong> · încredere ${Math.round(d.confidence * 100)}% (${d.confidence_level})${dirNote}
+      </div>
+      <div class="axis-meta" style="margin-top:4px;">Din ce a rezultat: ${escapeHtml(reasonsTxt)}</div>
+      <div class="axis-meta" style="margin-top:3px;font-size:0.75rem;">0: ${escapeHtml(meta.low_anchor_ro)} · 100: ${escapeHtml(meta.high_anchor_ro)}</div>`;
+    grid.appendChild(tile);
+  }
+
+  const childMsg = beh.hints > 0
+    ? "Bravo că ai cerut un indiciu când ai avut nevoie — așa se învață cel mai bine!"
+    : beh.incorrect === 0
+      ? "Ai parcurs toate provocările cu atenție. Mulțumim că ai lucrat cu Arti!"
+      : "Ai dus povestea până la capăt și nu ai renunțat. Ne vedem săptămâna viitoare!";
+  document.getElementById("panelChild").innerHTML = `
+    <h3 class="panel-title"><span>(a) Ce vede copilul</span><span class="badge ok">Zero etichete</span></h3>
+    ${crisis.childMessage ? `<div class="crisis-banner">${escapeHtml(crisis.childMessage)}</div>` : ""}
+    <p>${escapeHtml(childMsg)}</p>
+    <p class="disclaimer">Copilul NU vede niciodată scoruri pe axe sau etichete emoționale. Feedback-ul ține strict de efort și pași parcurși.</p>`;
+
+  const supportFlag = crisis.channel === "self_harm";
+  const pAx = axesProf.primary_friction_axis;
+  const effTemporal = pAx ? axesProf.axes[pAx].temporal_label : axesProf.overall_temporal_status;
+  let parentHtml = `<h3 class="panel-title"><span>(b) Ce vede părintele (v3)</span><span class="badge">${escapeHtml(effTemporal)}</span></h3>`;
+  if (!optIn) {
+    parentHtml += `<p><strong>Feedback-ul emoțional este oprit de părinte</strong> (<code>emotion_feedback=0</code>).</p>`;
+  } else {
+    const prefix = effTemporal === "tipar pe 2–4 săptămâni"
+      ? "Tipar confirmat pe 2–4 săptămâni:"
+      : "Observație preliminară de azi (o singură sesiune):";
+    if (pAx) {
+      const pMeta = AXIS_META[pAx];
+      parentHtml += `<p><strong>Unde pare să apară frecarea principală:</strong> ${prefix} <strong>${escapeHtml(pMeta.label_ro)}</strong> (intensitate ${axesProf.axes[pAx].friction_load}/100).</p>`;
+      parentHtml += `<p><strong>De încercat acasă:</strong> ${escapeHtml(pMeta.action_hint_ro)}</p>`;
+    } else {
+      parentHtml += `<p><strong>Unde pare să apară frecarea:</strong> ${prefix} nu iese în evidență o zonă de blocaj; răspunsurile par echilibrate sau insuficiente pentru o concluzie.</p>`;
+    }
+    if (inf.primaryState) {
+      const cappedConf = app.simulateMultiWeek ? inf.confidence : Math.min(0.60, inf.confidence);
+      parentHtml += `<p class="kv">Stare observată momentan: <strong>${escapeHtml(STATE_LABEL_RO[inf.primaryState] || inf.primaryState)}</strong> (încredere ${Math.round(cappedConf * 100)}%).</p>`;
+    }
+    if (supportFlag) {
+      parentHtml += `<div class="crisis-banner" style="background:var(--warn-soft);border-color:#fcd34d;color:#78350f;">Recomandare neutră de sprijin: vă sugerăm o discuție liniștită acasă sau cu un adult de încredere / specialist (fără text brut).</div>`;
+    }
+  }
+  parentHtml += `<p class="disclaimer">Acest rezumat NU este un diagnostic medical/psihologic. Textul brut scris de copil nu este afișat părintelui. Profesorii nu au acces.</p>`;
+  document.getElementById("panelParent").innerHTML = parentHtml;
+
+  const guardrails = [
+    `BRANCHING_FIRED: ${app.firedLog.length}/2 (${app.firedLog.join("; ") || "none"})`,
+    `SINGLE_SESSION_CONF_CAP: ${app.simulateMultiWeek ? "OFF (3w pattern <=0.85)" : "ACTIVE (<=0.60 medium)"}`,
+    `PRIVATE_SKIPS_NON_PUNITIVE: skips=${beh.skips}`,
+    `CRISIS_CHANNEL: ${crisis.channel || "none"}`,
+    `CHANNEL_B_PARENT_SUPPRESSION: ${crisis.channel === "domestic_abuse" ? "ACTIVE (support_flag=false)" : "n/a"}`,
+  ];
+  document.getElementById("panelTech").innerHTML = `
+    <h3 class="panel-title"><span>(c) Inspector tehnic</span><span class="badge warn">Dev / Audit</span></h3>
+    <div class="kv"><strong>Guardrails v3:</strong><br/>${guardrails.map((g) => `<code>${escapeHtml(g)}</code>`).join("<br/>")}</div>
+    <pre class="tech">${escapeHtml(JSON.stringify({ axesProfile: axesProf, inference: inf, behavior: beh, axisResponsesCount: app.axisResponses.length }, null, 2))}</pre>`;
+}
+
+if (typeof document !== "undefined") {
+  document.getElementById("hintBtn").onclick = () => {
+    const st = currentStep();
+    if (!app.hintShown && st.hint) {
+      app.hintShown = true;
+      app.events.push({ type: "hint_requested", step: app.stepIdx + 1, stepId: st.id });
+      document.getElementById("artiText").textContent = st.prompt + " — Indiciu: " + st.hint;
+    }
+  };
+  document.getElementById("skipBtn").onclick = () => advanceStep(true);
+  document.getElementById("nextBtn").onclick = () => advanceStep(false);
+  document.getElementById("restartBtn").onclick = () => startScenario(app.scenarioIdx);
+  // m3 & M4 fix: toggle demo-inspector via CSS class ONLY — never re-calls renderStep()!
+  document.getElementById("showBranchHints").onchange = (ev) => {
+    document.body.classList.toggle("demo-inspector", Boolean(ev.target.checked));
+  };
+  document.getElementById("crisisProceedBtn").onclick = () => {
+    document.getElementById("resultsSection").classList.remove("hidden");
+    renderResults();
+  };
+  // m3 fix: clean restart instead of returning to already-submitted step
+  document.getElementById("backToCheckinBtn").onclick = () => startScenario(app.scenarioIdx);
+  document.querySelectorAll("#feelChoices button").forEach((b) => {
+    b.onclick = () => {
+      app.microFeel = b.dataset.feel;
+      document.querySelectorAll("#feelChoices button").forEach((x) => x.classList.toggle("active", x === b));
+    };
+  });
+  document.getElementById("finishBtn").onclick = () => {
+    document.getElementById("microCard").classList.add("hidden");
+    document.getElementById("resultsSection").classList.remove("hidden");
+    renderResults();
+  };
+  document.getElementById("parentOptInToggle").onchange = () => renderResults();
+  document.getElementById("toggleMultiWeekBtn").onclick = () => {
+    app.simulateMultiWeek = !app.simulateMultiWeek;
+    renderResults();
+  };
+  document.getElementById("newRunBtn").onclick = () => startScenario((app.scenarioIdx + 1) % SCENARIOS.length);
+  startScenario(0);
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    SCENARIOS, ASSESSMENT_AXES, PANAS_C_RO, METER_WORDS, quadrantOf, nearestWords,
+    detectCrisisLocal, analyzeTextLocal, inferCalibratedV2, nextFollowupForStep, scoreAssessmentAxesV3,
+  };
+}
+</script>
+</body>
+</html>
