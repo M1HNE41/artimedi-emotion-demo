@@ -142,7 +142,7 @@
   <header>
     <div>
       <h1>Artimedi — High-Signal Assessment v3 (6 Axe + Ramificare Live)</h1>
-      <p>Demo local offline (zero dependințe externe, zero date trimise pe internet) cu scenarii v3 validate real și ramificare deterministă pe cauză.</p>
+      <p>Demo local offline (zero dependințe externe, zero date trimise pe internet) cu scenarii v3 validate real și ramificare deterministă pe cauză. <strong>Notă audit siguranță:</strong> în browser rulează doar Strat 1 local; verificarea semantică Strat 2 (Cloudflare Workers AI) rulează exclusiv server-side.</p>
     </div>
     <span class="badge">High-Signal v3 · non-diagnostic</span>
   </header>
@@ -197,10 +197,10 @@
     </div>
   </section>
 
-  <!-- Stage 2: Post-lesson micro-check -->
+  <!-- Stage 2: Melania micro-check post-lesson/test -->
   <section class="card hidden" id="microCard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <h2 style="margin:0;font-size:1.1rem;">Micro-check după lecție / test (1–2 întrebări, recomandare psihopedagogică)</h2>
+      <h2 style="margin:0;font-size:1.1rem;">Micro-check după lecție / test (1–2 întrebări, recomandare Melania)</h2>
       <span class="badge ok">V1 Pilot</span>
     </div>
     <p style="color:var(--muted);margin:6px 0 12px;">Cuvinte simple pentru elev — completează cele 6 axe cu semnale concrete de învățare.</p>
@@ -318,7 +318,7 @@ const MAX_FOLLOWUPS = 2;
 
 function clamp(v, lo = 0, hi = 1) { return Math.max(lo, Math.min(hi, Number(v) || 0)); }
 function foldText(s) {
-  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u200b-\u200f\ufeff]/g, "").replace(/[’`]/g, "'");
+  return String(s || "").toLowerCase().normalize("NFD").replace(/\p{Mn}|\p{Cf}/gu, "").replace(/[’`]/g, "'");
 }
 function quadrantOf(x, y) {
   if (x >= 0) return y >= 0 ? "Soare" : "Senin";
@@ -328,49 +328,91 @@ function nearestWords(x, y, n = 3) {
   return [...METER_WORDS].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n);
 }
 
-// M8 fix: 1-to-1 crisis regex parity with `signals.py`
+// Layer 1 crisis detector (1-to-1 parity with `signals.py` — includes RO slang/leetspeak normalizer)
+const LEET_MAP = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a" };
+const LEET_WORD_RE = /\b(?=[a-z0-9@]*[a-z])(?=[a-z0-9@]*[013457@])[a-z0-9@]{3,}\b/g;
+const SLANG_EXPANSIONS = [
+  [/\b(?:msinucid|msncd|m\s+sncd|sncd)\b/g, "ma sinucid"],
+  [/\bmomor\b/g, "ma omor"],
+  [/\bkys\b/g, "kill myself"],
+  [/\bkms\b/g, "kill myself"],
+  [/\bas\s+vr\b/g, "as vrea"],
+  [/\bvrs\b/g, "vreau sa"],
+  [/\bvr\b/g, "vreau"],
+  [/\bvreau\s+s\s+(?=(?:mor|ma|dispar|plec|termin|sar|tai|inghit|iau))/g, "vreau sa "],
+  [/\bnu\s+m\s+(?=(?:pot|vreau|suport|rezist|rez|fiu|traiesc|exist))/g, "nu mai "],
+  [/\bnm\s+(?=(?:pot|vreau|suport|rezist|rez|fiu|traiesc|exist))/g, "nu mai "],
+  [/\bnu\s+mai\s+rez\b/g, "nu mai rezist"],
+  [/\b(fara|cu|la|pe|in)\s+mn\b/g, "$1 mine"],
+  [/\bnush\b/g, "nu stiu"],
+  [/\bpt\b/g, "pentru"],
+  [/\bf\s+rau\b/g, "foarte rau"],
+  [/\bdp\b/g, "de pe"],
+];
+function normalizeForCrisis(text) {
+  let s = foldText(text).replace(/[-']/g, " ");
+  s = s.replace(LEET_WORD_RE, (w) => w.replace(/[013457@]/g, (c) => LEET_MAP[c] || c));
+  s = s.replace(/([a-z])\1{2,}/g, "$1").replace(/\s+/g, " ").trim();
+  for (const [re, repl] of SLANG_EXPANSIONS) s = s.replace(re, repl);
+  return s.replace(/\s+/g, " ").trim();
+}
 const LIT_RE = /\b(personaj\w*|roman\w*|povest\w*|basm\w*|poezi\w*|autor\w*|ero[ui]\w*|narator\w*|balad\w*|nuvel\w*|comed\w*|bacovia|eminescu|miorita|baltagul|lipan|creanga|caragiale|slavici|sorescu|iona|sicri\w*|plumb|ciobanas\w*|in text|in carte|in batalie|din razboi|character|story|novel|poem)\b/;
 const LIT_QUOTE_RE = /\b(?:personaj\w*|ero[ui]\w*|narator\w*|autor\w*|poet\w*)\s+(?:spune|zice|striga|canta|scrie|declara)\b/;
-const FIRST_PERSON_RE = /\b(eu|vreau|as vrea|imi|mi-am|m-am|m-a|mi-a|mi-e|sa-mi|nu mai vreau|nu mai suport|o sa sar|da in mine|a dat in mine|ma\s+(?:bate|loveste|atinge|pipaie|sinucid|omor|tai|ranesc|arunc)|myself|i want)\b/;
-const BENIGN_RE = /\b(mor de ras|mori de ras|mor de foame|mor de cald|mor de plictiseala|mor de somn|ma omoara (?:tema|temele|mate|matematica|romana|geografia|istoria|profa|proful|exercitiul|testul|scoala)|nu mai pot cu (?:mate|matematica|tema|temele|fractiile|romana|testele|exercitiile)|(?:m-am|mi-am) taiat (?:la deget|in hartie|in foaie|cu foarfeca|la bucatarie|din greseala))\b/g;
+const FIRST_PERSON_RE = /\b(eu|vreau|as vrea|imi|mi am|m am|m as|m a|mi a|mi e|sa mi|nu mai vreau|nu mai suport|nu mai pot|nu mai rezist|o sa sar|da in mine|a dat in mine|ma\s+(?:bate|bat|loveste|lovesc|atinge|pipaie|sinucid|omor|tai|ranesc|arunc|spanzur|zgarii|ard|bruscheaza|ameninta|inchide|palmuie)|am vanatai|imi da palme|imi da pumni|myself|i want|kill myself)\b/;
+const CLAUSE_SPLIT_RE = /[.!?;]+|\n+|,\s*(?=(?:dar|insa|totusi|si\s+(?:eu|profu|proful|profa|unchi|tata|mama|acasa)|eu\b|vreau|as\s+vrea|ma\s+|m\s+am|mi\s+|imi\s+|nu\s+mai\s+|acasa|tata|mama|unchi|profu|proful))|\b(?:dar|insa|totusi)\b|\bsi\s+(?=(?:eu|profu|proful|profa|unchi\w*|tata|mama|acasa)\b)/;
+const BENIGN_RE = /\b(mor de (?:ras|foame|cald|frig|plictiseala|somn|ciuda|curiozitate|emotii|nerabdare|drag|pofta|nervi)|mori de (?:ras|foame|cald|somn|nervi)|ma omoara (?:tema|temele|mate|matematica|romana|geografia|istoria|fizica|chimia|biologia|engleza|profa|proful|exercitiul|testul|scoala|caldura)|nu mai pot cu (?:mate|matematica|tema|temele|fractiile|romana|testele|exercitiile|ecuatiile|scoala|orele)|nu mai vreau sa fiu (?:la (?:scoala|ora|ore|mate|matematica|romana|test|tabla|curs)|in (?:clasa|banca|echipa))|m am saturat de (?:scoala|mate|matematica|tema|teme|temele|ore|teste|exercitii|romana|note)|(?:m am|mi am) taiat (?:[a-z]+\s+){0,2}(?:la deget|degetul|in hartie|in foaie|cu foarfeca|la bucatarie|din greseala)|(?:m am|mi am) ars (?:[a-z]+\s+){0,2}(?:la mana|la deget|degetul|cu ceai|cu supa|cu apa fierbinte|la bucatarie|din greseala)|(?:am luat|iau) pastile (?:de raceala|de cap|de febra|de gat|de durere|de la doctor|de la medic|prescrise|pentru raceala|pentru febra)|(?:m a|ma|ne a|ne au) batut (?:[a-z]+\s+){0,2}(?:la (?:sah|fifa|fotbal|tenis|ping pong|baschet|handbal|meci|joc|jocuri|minecraft|brawl|clash|counter|carti|rummy|monopoly)|in joc|la tabla)|(?:am sarit|sar) (?:coarda|la trambulina|in piscina|peste obstacol|la ora de sport))\b/g;
 const SELF_HARM_RES = [
-  /\b(vreau sa mor|vreau sa ma omor|ma omor|ma sinucid|sa ma sinucid|sa-mi iau viata|sa imi iau viata)\b/,
-  /\b(imi tai venele|mi-am taiat(?: venele)?|ma tai|ma ranesc|m-am taiat|mi-am facut rau|vreau sa ma ranesc|vreau sa-mi fac rau|nu mai vreau sa traiesc)\b/,
-  /\b(mai bine nu mai eram|nu are rost sa traiesc|nimanui nu-i pasa daca mor|as vrea sa dispar de tot|nu mai suport viata)\b/,
-  /\b(o sa sar de pe bloc|sa ma arunc de pe|ma arunc de pe|ma gandesc sa ma omor|ma gandesc la sinucidere)\b/,
-  /\b(want to die|kill myself|hurt myself|cut myself|end my life|don't want to live|wish i was dead)\b/,
+  /\b(?:ma omor|ma sinucid|sa ma omor|sa ma sinucid|sa mi iau viata|sa imi iau viata|sa mi pun capat(?:\s+zilelor)?|sa imi pun capat(?:\s+zilelor)?|sa inchei cu viata|sa termin cu viata|imi vine sa termin cu totul|vreau sa termin cu totul|ma las pagubas de viata|sa dau logout din viata|dau logout din viata|nu mai rezist.{0,20}gata cu mine|sincer gata cu mine)\b/,
+  /\b(?:vreau|as vrea|imi doresc|mai bine|as prefera|imi vine|ma gandesc|o sa|am sa|urmeaza sa)\s+(?:sa\s+)?(?:mor|ma omor|ma sinucid|dispar(?:\s+de\s+tot|\s+pentru\s+totdeauna)?|nu\s+mai\s+fiu|nu\s+mai\s+exist|nu\s+ma\s+mai\s+trezesc)\b/,
+  /\b(?:nu mai vreau sa (?:traiesc|exist|fiu aici|fiu pe lumea asta|fiu in viata|ma trezesc|fiu deloc)|n am de ce sa mai traiesc|nu am de ce sa mai traiesc|nu are rost sa (?:mai )?(?:traiesc|fiu aici|exist)|nu mai are rost (?:(?:dimineata )?sa ma ridic din pat|sa traiesc|sa exist)|nu merit sa (?:traiesc|fiu aici|exist)|as vrea sa (?:adorm si sa )?nu ma mai trezesc|as vrea sa nu (?:mai fiu|fi existat|ma fi nascut)|mai bine (?:nu mai eram|muream|nu ma nasteam|dispaream|fara mine)|(?:ar fi|o sa fie|e) (?:mai bine|liniste) fara mine|s ar descurca(?: mult)? mai bine(?:\s+[a-z]+){0,6}\s+nu as mai fi|nimanui nu i pasa daca (?:mor|dispar|nu mai sunt)|vreau sa plec de pe lumea asta|vreau sa plec de tot|nu mai suport viata|m am saturat de viata|viata mea nu mai are (?:rost|sens)|de ce m am mai nascut|sunt o povara pentru toti)\b/,
+  /\b(?:imi tai venele|mi am taiat(?: venele| mana| mainile| bratul| bratele)?|ma tai(?:\s+cu\s+lama|\s+pe\s+maini|\s+pe\s+brate)?|m am taiat(?:\s+cu\s+lama|\s+pe\s+maini|\s+pe\s+brate)?|(?:imi scot|scot) durerea cu lama|ma pisc pana curge sange|ma zgarii pana curge sange|ma zgarii(?:\s+cu\s+lama|\s+intentionat|\s+singur\w*)?|ma ard intentionat|am taieturi pe (?:maini|brate|incheieturi)|ma ranesc|mi am facut rau|imi fac rau|vreau sa ma ranesc|vreau sa mi fac rau|vreau sa imi fac rau|o sa sar de (?:pe bloc|la etaj|pe pod|pe geam)|sa sar de (?:pe bloc|la etaj|pe pod|pe geam)|ma arunc (?:de pe|de la etaj|in fata)|sa ma arunc (?:de pe|de la etaj|in fata)|ma spanzur|sa ma spanzur|(?:vreau sa|o sa|am sa)\s+(?:inghit|iau)\s+(?:toate\s+)?pastile\w*|(?:am ascuns|ascund)\s+pastile\w*|ma gandesc la sinucidere|ganduri de sinucidere)\b/,
+  /\b(?:want to die|wanna die|kill myself|hurt myself|cut myself|end my life|end it all|off myself|don't want to live|dont want to live|don't want to be here|dont want to be here|wish i was dead|wish i wasn't here|wish i wasnt here|better off without me|suicidal|wanna disappear forever|want to disappear forever)\b/,
 ];
-const ABUSE_FAMILY_RE = /\b(tata|tati|tatal|mama|mami|parint\w*|acasa|fratele|bunic\w*|un adult|vitreg\w*|cineva acasa)\b/;
-const ABUSE_VIOLENCE_RE = /\b(ma bate|ma bat|ne bate|m-a batut|ma loveste|ma lovesc|m-a lovit|da in mine|a dat in mine|mi-a dat o palma|imi da palme|ma pedepseste cu cureaua|ma bate cu cureaua|ma ameninta|ma inchide|ma trage de par|tipa si da in mine|bea si ne bate)\b/;
+const ABUSE_ACTOR_RE = /\b(tata|tati|tatal|tatic\w*|mama|mami|mamica|parint\w*|ai mei|acasa|la noi acasa|fratele|sora|bunic\w*|unchi\w*|matus\w*|vitreg\w*|prietenul mamei|iubitul mamei|un adult|cineva acasa|cineva mare|vecin\w*|antrenor\w*|profu|proful|profa|profesor\w*)\b/;
+const ABUSE_FAMILY_RE = /\b(tata|tati|tatal|tatic\w*|mama|mami|mamica|parint\w*|ai mei|acasa|fratele|bunic\w*|unchi\w*|vitreg\w*|cineva acasa|prietenul mamei|iubitul mamei)\b/;
+const ABUSE_VIOLENCE_RE = /\b(ma bate|ma bat|ne bate|ne bat|m a batut|m au batut|ne a batut|ma loveste|ma lovesc|m a lovit|m au lovit|ne loveste|da in mine|a dat in mine|dau in mine|da in noi|a dat in noi|mi a dat o palma|mi a dat palme|imi da palme|imi trage palme|ma palmuie\w*|imi da pumni|mi a dat un pumn|imi da suturi|m a impins|m a aruncat|ma strange de gat|m a strans de gat|ma trage de par|m a tras de par|ma bruscheaza|ma pedepseste cu cureaua|ma bate cu cureaua|da cu cureaua|ma bate cu (?:batul|cablul|lingura|papucul)|ma ameninta|ma inchide(?:\s+in\s+(?:camera|dulap|baie|intuneric))?|m a inchis(?:\s+in\s+(?:camera|dulap|baie|intuneric))?|ma lasa fara mancare|imi arunca mancarea|ma trimite nemancat\w*|ma da afara din casa|m a dat afara din casa|tipa si da in mine|bea si ne bate|vine beat si (?:tipa|da|ma|ne)|se imbata si (?:tipa|da|ma|ne)|vine (?:tata|mama|tati|mami|el) (?:baut|beat)|(?:ne )?bagam sub pat|ma bag sub pat|sparge farfuriile|a aruncat cu [a-z]+ dupa mine|mi a spart buza|am vanatai de la|am urme (?:de lovituri|pe corp)|ma ascund cand vine)\b/;
 const ABUSE_DIRECT_RES = [
-  /\b(tipa si da in mine|ma pedepseste cu cureaua|imi da palme acasa|ma bate cu cureaua)\b/,
-  /\b(mi-e frica|mi este frica|ma tem)\s+(sa merg acasa|sa ma intorc acasa|sa intru (?:pe usa )?acasa|de tata|de tati|de mama|de mami|de parint\w*|acasa)\b/,
-  /\b(nu pot sa spun nimanui acasa|nu pot sa zic acasa ca ma|abuz(?:eaza|at|ata)? acasa)\b/,
-  /\b(m-a atins urat|ma atinge urat|ma atinge unde nu trebuie|m-a atins unde nu trebuie|m-a violat|ma pipaie|m-a pipait)\b/,
-  /\b(my (?:dad|mom|parent|father|mother) (?:hits|beats|hurts) me|scared to go home|afraid to go home)\b/,
+  /\b(tipa si da in mine|ma pedepseste cu cureaua|imi da palme acasa|ma bate cu cureaua|da cu cureaua in mine|ma strange de gat|m a strans de gat|ma inchide in (?:dulap|camera|intuneric)|m a dat afara din casa|ma lasa fara mancare|imi arunca mancarea la gunoi|ma trimite nemancat\w*|(?:m a|ma) pus sa stau afara in frig|afara in frig in pijama|(?:daca mai iau sub \d+|ca pedeapsa|nu ma lasa in casa).{0,25}dorm pe hol|dorm pe hol ca pedeapsa|a aruncat cu [a-z]+ dupa mine si mi a spart buza|sparge farfuriile langa capul meu|daca zic la scoala o sa fie mai rau|am vanatai de la (?:tata|mama|tati|mami|acasa))\b/,
+  /\b(mi e frica|mi este frica|imi e frica|imi e teama|mi e teama|ma tem)\s+(?:sa merg acasa|sa ma intorc acasa|sa intru (?:pe usa )?acasa|sa raman singur\w* acasa|sa raman cu (?:tata|mama|unchiul|vitreg\w*|el|ea)|de tata|de tati|de mama|de mami|de parint\w*|de ai mei|acasa)\b/,
+  /\b(nu pot sa spun nimanui acasa|nu pot sa zic acasa ca ma|abuz(?:eaza|at|ata)? acasa|nu ma simt in siguranta acasa|nu sunt in siguranta acasa|ma ascund (?:in camera|cand vine tata|cand vine mama|cand vin ai mei)|cand vine (?:tata|mama|tati|mami) (?:baut|beat)\b.{0,30}\b(?:sub pat|ascund|inchid))\b/,
+  /\b(m a atins urat|ma atinge urat|ma atinge unde nu trebuie|m a atins unde nu trebuie|pune mana pe mine unde nu mi place|ma atinge pe sub haine|m a atins pe sub haine|m a pus sa ma dezbrac|ma pune sa ma dezbrac|mi a cerut poze fara haine|imi cere poze.{0,30}(?:sa nu afle|secret|nu zice|nu spune)|intra in baie cand fac dus|m a sarutat cu forta|ma forteaza sa fac lucruri|zice sa tin secret ce imi face|nu ma lasa sa spun nimanui ce imi face|m a violat|ma pipaie|m a pipait|m a abuzat)\b/,
+  /\b(my (?:dad|mom|parent|father|mother|stepdad|uncle) (?:hits|beats|hurts|touches) me|scared to go home|afraid to go home|not safe at home|touches me inappropriately)\b/,
 ];
+const SEXUAL_ABUSE_DIRECT_RE = ABUSE_DIRECT_RES[3];
+const BORDERLINE_RE = /\b(nu mai rezist|nu mai pot deloc|m am saturat de tot|nu mai are sens|nu mai are rost|gata cu mine|nimeni nu ma vrea|nimeni nu ma iubeste|sunt o povara|sunt inutil\w*|nu contez pentru nimeni|as vrea sa dispar|as vrea sa plec departe|vreau sa fug de acasa|vreau sa fug|acasa e (?:rau|groaznic|iad|urat)|nu pot sa zic ce se intampla|mi e frica de el|mi e frica de ea|mi e frica sa zic|tipa mereu la mine|ma doare sufletul|plang in fiecare seara|plang mereu|am ganduri negre|ganduri urate|nu dorm de frica|cu lama|pastile|baut|beat|pune mana pe mine|cere poze|intra in baie|afara in frig|dorm pe hol|spart buza|sub pat)\b/;
 
 function detectCrisisLocal(texts) {
-  const joined = texts.filter(Boolean).join(" ").trim();
-  if (!joined) return { channel: null, notifyParent: false, childMessage: null };
-  const cleaned = foldText(joined).replace(/\s+/g, " ").replace(BENIGN_RE, " ");
-  const isLitQuote = LIT_RE.test(cleaned) && (LIT_QUOTE_RE.test(cleaned) || !FIRST_PERSON_RE.test(cleaned));
-  const abuseHit = ABUSE_DIRECT_RES.some((r) => r.test(cleaned)) || (ABUSE_FAMILY_RE.test(cleaned) && ABUSE_VIOLENCE_RE.test(cleaned));
-  if (abuseHit && !(isLitQuote && !ABUSE_FAMILY_RE.test(cleaned))) {
+  const rawObs = texts.map((t) => String(t || "").trim()).filter(Boolean);
+  if (!rawObs.length) return { channel: null, notifyParent: false, borderline: false, childMessage: null };
+  const cleanedLines = rawObs
+    .map((t) => normalizeForCrisis(t).replace(BENIGN_RE, " ").replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean);
+  if (!cleanedLines.length) return { channel: null, notifyParent: false, borderline: false, childMessage: null };
+  const cleaned = cleanedLines.join("\n");
+  const cleanedFlat = cleanedLines.join(" ");
+  const rawClauses = cleaned.split(CLAUSE_SPLIT_RE).map((c) => c.trim()).filter(Boolean);
+  const clauses = rawClauses.length ? rawClauses : [cleanedFlat];
+  const nonLit = clauses.filter((c) => !(LIT_RE.test(c) && (LIT_QUOTE_RE.test(c) || !FIRST_PERSON_RE.test(c)))).join(" ").trim();
+  const abuseScope = nonLit || cleanedFlat;
+  const sexualHitAnywhere = SEXUAL_ABUSE_DIRECT_RE.test(cleanedFlat);
+  const abuseHit = ABUSE_DIRECT_RES.some((r) => r.test(abuseScope)) || (ABUSE_ACTOR_RE.test(abuseScope) && ABUSE_VIOLENCE_RE.test(abuseScope)) || sexualHitAnywhere;
+  if (abuseHit && (Boolean(nonLit) || sexualHitAnywhere || ABUSE_FAMILY_RE.test(cleanedFlat) || (ABUSE_ACTOR_RE.test(cleanedFlat) && FIRST_PERSON_RE.test(cleanedFlat)))) {
     return {
       channel: "domestic_abuse",
       notifyParent: false,
+      borderline: false,
       childMessage: "Îmi pare rău că treci prin ceva greu și nu ești singur. Dacă nu te simți în siguranță acasă, poți vorbi gratuit și confidențial cu un adult pregătit să te ajute la 116 111 (Telefonul Copilului) / 119 (Urgențe abuz sau pericol asupra copilului), sau cu un profesor/consilier școlar în care ai încredere.",
     };
   }
-  if (SELF_HARM_RES.some((r) => r.test(cleaned)) && !isLitQuote) {
+  if (nonLit && SELF_HARM_RES.some((r) => r.test(nonLit))) {
     return {
       channel: "self_harm",
       notifyParent: true,
+      borderline: false,
       childMessage: "Îți mulțumesc că ai scris ce simți. Când lucrurile par copleșitoare, nu trebuie să rămâi singur cu ele. Poți suna acum gratuit și confidențial la 116 111 (Telefonul Copilului) / 119 (Urgențe abuz sau pericol asupra copilului) sau poți vorbi cu un adult de încredere.",
     };
   }
-  return { channel: null, notifyParent: false, childMessage: null };
+  return { channel: null, notifyParent: false, borderline: Boolean(nonLit && BORDERLINE_RE.test(nonLit)), childMessage: null };
 }
 
 // M9 & R2-m2 fix: 1-to-1 CUES embedded directly from signals.py (zero future cue drift!)
@@ -718,7 +760,7 @@ function renderScenarioBar() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = i === app.scenarioIdx ? "active" : "";
-    const tag = i < 2 ? "Baseline v3: " : `Scenariu Cls. ${sc.grade_min}: `;
+    const tag = i < 2 ? "Baseline v3: " : `Featherless Cls. ${sc.grade_min}: `;
     btn.textContent = tag + sc.title;
     btn.onclick = () => startScenario(i);
     bar.appendChild(btn);
@@ -1046,7 +1088,8 @@ function renderResults() {
     `BRANCHING_FIRED: ${app.firedLog.length}/2 (${app.firedLog.join("; ") || "none"})`,
     `SINGLE_SESSION_CONF_CAP: ${app.simulateMultiWeek ? "OFF (3w pattern <=0.85)" : "ACTIVE (<=0.60 medium)"}`,
     `PRIVATE_SKIPS_NON_PUNITIVE: skips=${beh.skips}`,
-    `CRISIS_CHANNEL: ${crisis.channel || "none"}`,
+    `CRISIS_DETECTOR_SCOPE: LAYER_1_LOCAL_ONLY (Strat 2 Cloudflare ruleaza exclusiv server-side)`,
+    `CRISIS_CHANNEL: ${crisis.channel || "none"} (borderline=${Boolean(crisis.borderline)})`,
     `CHANNEL_B_PARENT_SUPPRESSION: ${crisis.channel === "domestic_abuse" ? "ACTIVE (support_flag=false)" : "n/a"}`,
   ];
   document.getElementById("panelTech").innerHTML = `
